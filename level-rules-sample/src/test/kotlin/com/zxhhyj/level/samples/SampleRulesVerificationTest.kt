@@ -1,0 +1,319 @@
+package com.zxhhyj.level.samples
+
+import org.jetbrains.kotlin.cli.common.ExitCode
+import org.jetbrains.kotlin.cli.common.arguments.K2JVMCompilerArguments
+import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
+import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSourceLocation
+import org.jetbrains.kotlin.cli.common.messages.MessageCollector
+import org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
+import org.jetbrains.kotlin.config.Services
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class SampleRulesVerificationTest {
+
+    @Test
+    fun `noSwallowCancellation rejects catch Exception without rethrow in suspend function`() {
+        val source = """
+            package testdata
+            import kotlinx.coroutines.delay
+
+            suspend fun badFetch(): String? {
+                return try {
+                    delay(10)
+                    "ok"
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        """.trimIndent()
+
+        val outcome = compileWithRules(source, CoroutineRules.noSwallowCancellation.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, outcome.exitCode, outcome.formatted())
+        assertTrue(outcome.errors().any { it.contains("may swallow CancellationException") }, outcome.formatted())
+    }
+
+    @Test
+    fun `noSwallowCancellation rejects checking is CancellationException without throwing`() {
+        val source = """
+            package testdata
+            import kotlinx.coroutines.CancellationException
+            import kotlinx.coroutines.delay
+
+            suspend fun badBranch(): String? {
+                return try {
+                    delay(10)
+                    "ok"
+                } catch (e: Exception) {
+                    if (e is CancellationException) {
+                        println(e.message) // BUG: checked type but forgot to throw!
+                    }
+                    null
+                }
+            }
+        """.trimIndent()
+
+        val outcome = compileWithRules(source, CoroutineRules.noSwallowCancellation.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, outcome.exitCode, outcome.formatted())
+        assertTrue(outcome.errors().any { it.contains("may swallow CancellationException") }, outcome.formatted())
+    }
+
+    @Test
+    fun `noSwallowCancellation catches swallowing inside suspend lambda`() {
+        val source = """
+            package testdata
+            import kotlinx.coroutines.CoroutineScope
+            import kotlinx.coroutines.delay
+            import kotlinx.coroutines.launch
+
+            fun launchBad(scope: CoroutineScope) {
+                scope.launch {
+                    try {
+                        delay(10)
+                    } catch (_: Throwable) {
+                        // swallowed inside suspend lambda!
+                    }
+                }
+            }
+        """.trimIndent()
+
+        val outcome = compileWithRules(source, CoroutineRules.noSwallowCancellation.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, outcome.exitCode, outcome.formatted())
+        assertTrue(outcome.errors().any { it.contains("may swallow CancellationException") }, outcome.formatted())
+    }
+
+    @Test
+    fun `noSwallowCancellation rejects runCatching with suspend call`() {
+        val source = """
+            package testdata
+            import kotlinx.coroutines.delay
+
+            suspend fun badRunCatching(): Result<String> = runCatching {
+                delay(10)
+                "ok"
+            }
+        """.trimIndent()
+
+        val outcome = compileWithRules(source, CoroutineRules.noSwallowCancellation.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, outcome.exitCode, outcome.formatted())
+        assertTrue(outcome.errors().any { it.contains("runCatching swallows CancellationException") }, outcome.formatted())
+    }
+
+    @Test
+    fun `noSwallowCancellation allows proper rethrow, when-branch rethrow, ensureActive, and Suppress`() {
+        val source = """
+            package testdata
+            import kotlinx.coroutines.CancellationException
+            import kotlinx.coroutines.currentCoroutineContext
+            import kotlinx.coroutines.delay
+            import kotlinx.coroutines.ensureActive
+
+            suspend fun goodDedicatedCatch(): String? {
+                return try {
+                    delay(10)
+                    "ok"
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
+            suspend fun goodIfRethrow(): String? {
+                return try {
+                    delay(10)
+                    "ok"
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    null
+                }
+            }
+
+            suspend fun goodWhenRethrow(): String? {
+                return try {
+                    delay(10)
+                    "ok"
+                } catch (e: Exception) {
+                    when (e) {
+                        is CancellationException -> throw e
+                        else -> null
+                    }
+                }
+            }
+
+            suspend fun goodEnsureActive(): String? {
+                return try {
+                    delay(10)
+                    "ok"
+                } catch (_: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    null
+                }
+            }
+
+            suspend fun goodNonSuspendTry(): Int {
+                return try {
+                    "123".toInt()
+                } catch (_: Exception) {
+                    0
+                }
+            }
+
+            @Suppress("level:noSwallowCancellation")
+            suspend fun suppressedCatch(): String? {
+                return try {
+                    delay(10)
+                    "ok"
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        """.trimIndent()
+
+        val outcome = compileWithRules(source, CoroutineRules.noSwallowCancellation.id)
+        assertEquals(ExitCode.OK, outcome.exitCode, outcome.formatted())
+    }
+
+    @Test
+    fun `SafetyRules verifies require-check contracts and catches division by zero`() {
+        val valid = """
+            package testdata
+
+            fun safeWithdraw(balance: Int, amount: Int): Int {
+                require(balance >= amount && amount > 0)
+                val remain = balance - amount
+                check(remain >= 0 && remain < balance)
+                return remain
+            }
+
+            fun safeSplit(total: Int, parts: Int): Int {
+                require(total >= 0 && parts > 0)
+                return total / parts
+            }
+        """.trimIndent()
+
+        val ok = compileWithRules(valid, SafetyRules.requireAndCheck.id, SafetyRules.noDivByZero.id)
+        assertEquals(ExitCode.OK, ok.exitCode, ok.formatted())
+
+        val invalidDiv = """
+            package testdata
+
+            fun badSplit(total: Int, parts: Int): Int {
+                require(total >= 0)
+                return total / parts
+            }
+        """.trimIndent()
+
+        val bad = compileWithRules(invalidDiv, SafetyRules.noDivByZero.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, bad.exitCode, bad.formatted())
+        assertTrue(bad.errors().any { it.contains("[DivByZero]") && it.contains("parts = 0") }, bad.formatted())
+    }
+
+    @Test
+    fun `BusinessFlowRules enforces EntitlementGateway before TicketIssuer using zero-string pathFlag`() {
+        val good = """
+            package testdata
+            import com.zxhhyj.level.samples.EntitlementGateway
+            import com.zxhhyj.level.samples.TicketIssuer
+
+            fun issueSafely(userId: Long, fastFail: Boolean): String? {
+                if (fastFail) return null
+                if (!EntitlementGateway.verifyAccess(userId)) {
+                    return null
+                }
+                return TicketIssuer.issueTicket(userId)
+            }
+        """.trimIndent()
+
+        val ok = compileWithRules(good, BusinessFlowRules.ticketNeedsEntitlement.id)
+        assertEquals(ExitCode.OK, ok.exitCode, ok.formatted())
+
+        val badOneBranch = """
+            package testdata
+            import com.zxhhyj.level.samples.EntitlementGateway
+            import com.zxhhyj.level.samples.TicketIssuer
+
+            fun issueUnsafely(userId: Long, skipCheck: Boolean): String {
+                if (!skipCheck) {
+                    EntitlementGateway.verifyAccess(userId)
+                }
+                return TicketIssuer.issueTicket(userId) // BUG: skipCheck == true path never verified!
+            }
+        """.trimIndent()
+
+        val bad = compileWithRules(badOneBranch, BusinessFlowRules.ticketNeedsEntitlement.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, bad.exitCode, bad.formatted())
+        assertTrue(
+            bad.errors().any { it.contains("TicketIssuer.issueTicket called without first calling EntitlementGateway.verifyAccess") },
+            bad.formatted()
+        )
+    }
+
+    private data class CompileOutcome(
+        val exitCode: ExitCode,
+        val messages: List<Pair<CompilerMessageSeverity, String>>
+    ) {
+        fun errors(): List<String> = messages
+            .filter { it.first == CompilerMessageSeverity.ERROR || it.first == CompilerMessageSeverity.EXCEPTION }
+            .map { it.second }
+
+        fun formatted(): String = messages.joinToString("\n") { "[${it.first}] ${it.second}" }
+    }
+
+    private fun compileWithRules(kotlinSource: String, vararg ruleIds: String): CompileOutcome {
+        val tmpDir = Files.createTempDirectory("level-test").toFile()
+        return try {
+            val srcFile = File(tmpDir, "TestSample.kt").apply { writeText(kotlinSource) }
+            val outDir = File(tmpDir, "classes").apply { mkdirs() }
+
+            val collected = mutableListOf<Pair<CompilerMessageSeverity, String>>()
+            val collector = object : MessageCollector {
+                override fun clear() { collected.clear() }
+                override fun report(
+                    severity: CompilerMessageSeverity,
+                    message: String,
+                    location: CompilerMessageSourceLocation?
+                ) {
+                    collected += severity to message
+                }
+                override fun hasErrors(): Boolean = collected.any { it.first.isError }
+            }
+
+            val classpathEntries = System.getProperty("java.class.path")
+                .split(File.pathSeparator)
+                .filter { it.isNotBlank() }
+
+            val pluginJars = listOfNotNull(
+                System.getProperty("level.core.jar"),
+                System.getProperty("level.api.jar"),
+                System.getProperty("level.rules.jar")
+            ) + classpathEntries.filter { it.contains("kotlinx-coroutines") }
+
+            val pluginArgs = buildList {
+                add("plugin:com.zxhhyj.level:explicitOnly=true")
+                for (id in ruleIds) {
+                    add("plugin:com.zxhhyj.level:rule=$id:ERROR")
+                }
+            }.toTypedArray()
+
+            val args = K2JVMCompilerArguments().apply {
+                freeArgs = listOf(srcFile.absolutePath)
+                destination = outDir.absolutePath
+                classpath = classpathEntries.joinToString(File.pathSeparator)
+                pluginClasspaths = pluginJars.toTypedArray()
+                pluginOptions = pluginArgs
+                noStdlib = true
+                noReflect = true
+                jvmTarget = "17"
+            }
+
+            val exit = K2JVMCompiler().exec(collector, Services.EMPTY, args)
+            CompileOutcome(exit, collected)
+        } finally {
+            tmpDir.deleteRecursively()
+        }
+    }
+}
