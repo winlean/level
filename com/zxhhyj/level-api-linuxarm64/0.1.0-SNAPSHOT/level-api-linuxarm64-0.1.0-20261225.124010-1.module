@@ -1,0 +1,72 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../level-api/0.1.0-SNAPSHOT/level-api-0.1.0-SNAPSHOT.module",
+    "group": "com.zxhhyj",
+    "module": "level-api",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "linuxArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "linux_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-linuxArm64Main-0.1.0-SNAPSHOT.klib",
+          "url": "level-api-linuxarm64-0.1.0-SNAPSHOT.klib",
+          "size": 122762,
+          "sha512": "6ecf9fead4b886de43bb165f85b32b41a937afc99cb04800ceea099a56e05fd73681507dfdc4029417f04fd2541b615b8af5f5f9eed272b8b332d4197c681786",
+          "sha256": "44ef042e2f007c4388f2063dc040a6f66c45aa41242ee35f521ee406ae980a40",
+          "sha1": "e3a412d0fb6f93d68606d58533a376492f1639ee",
+          "md5": "cf6fee30aa1589788124d9e8a5bf834e"
+        }
+      ]
+    },
+    {
+      "name": "linuxArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "linux_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "files": [
+        {
+          "name": "level-api-linuxarm64-0.1.0-SNAPSHOT-sources.jar",
+          "url": "level-api-linuxarm64-0.1.0-SNAPSHOT-sources.jar",
+          "size": 13517,
+          "sha512": "cc71fc35a7cb9da4b26219a787c92385acb1dee70f5c2f2dad6354f8ab0fdcb904d71b8f905b2b653cec925975b0cf1c85e968bf2d897623477cf2d62f983f4f",
+          "sha256": "7b403780aec4a7865c54b58288e0fb0676642889f25f9b00ee3086a132464096",
+          "sha1": "8a99c1251fc4464c5cc6dd7bc969474f5e3fb69b",
+          "md5": "0c87ed91f272a5702f0f30c21e438196"
+        }
+      ]
+    }
+  ]
+}

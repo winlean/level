@@ -1,0 +1,102 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../level-api/0.1.0-SNAPSHOT/level-api-0.1.0-SNAPSHOT.module",
+    "group": "com.zxhhyj",
+    "module": "level-api",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "tvosSimulatorArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "tvos_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-tvosSimulatorArm64Main-0.1.0-SNAPSHOT.klib",
+          "url": "level-api-tvossimulatorarm64-0.1.0-SNAPSHOT.klib",
+          "size": 122821,
+          "sha512": "9ba87bd94d3bd637e6a7767f5cea3623eefc814ca2792a5f1aa81f9ae7b40b2bccb805574162e0bd56ed52ceaca619d2a1caacad84ba9070277c1a6029a52ef6",
+          "sha256": "83c21afcc6ef573ef7a1d2e4a2d42fa7908f8a05e7e8b9e6f69967786bcdd7f0",
+          "sha1": "0b7f020e2c6cb765a254ddfe1749edd1448d2b87",
+          "md5": "fec6c21e78cc38f8694ff11c72a16c3a"
+        }
+      ]
+    },
+    {
+      "name": "tvosSimulatorArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "tvos_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "files": [
+        {
+          "name": "level-api-tvossimulatorarm64-0.1.0-SNAPSHOT-sources.jar",
+          "url": "level-api-tvossimulatorarm64-0.1.0-SNAPSHOT-sources.jar",
+          "size": 13517,
+          "sha512": "cc71fc35a7cb9da4b26219a787c92385acb1dee70f5c2f2dad6354f8ab0fdcb904d71b8f905b2b653cec925975b0cf1c85e968bf2d897623477cf2d62f983f4f",
+          "sha256": "7b403780aec4a7865c54b58288e0fb0676642889f25f9b00ee3086a132464096",
+          "sha1": "8a99c1251fc4464c5cc6dd7bc969474f5e3fb69b",
+          "md5": "0c87ed91f272a5702f0f30c21e438196"
+        }
+      ]
+    },
+    {
+      "name": "tvosSimulatorArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "tvos_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-tvossimulatorarm64-0.1.0-SNAPSHOT-metadata.jar",
+          "url": "level-api-tvossimulatorarm64-0.1.0-SNAPSHOT-metadata.jar",
+          "size": 261,
+          "sha512": "1487e5a20c9e4d74f298e07c42e96a61be11b7a768c3fbc199ee138cd68e1fc2267d1cfe3f11f288acc05df755315344d052cc5f6f751f126ab4fe1caa5125ea",
+          "sha256": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3",
+          "sha1": "2ad14aed781c4a73ed4dbb421966d408a0a06686",
+          "md5": "f43436d6bec321290f6af228ad602604"
+        }
+      ]
+    }
+  ]
+}
