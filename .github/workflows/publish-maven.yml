@@ -38,8 +38,6 @@ jobs:
     env:
       MAVEN_BRANCH: maven-repo
       PUBLISH_VERSION: ${{ inputs.version || '0.1.0-SNAPSHOT' }}
-      CLEAN_SNAPSHOT: ${{ inputs.clean_snapshot == false && 'false' || 'true' }}
-      RUN_TESTS: ${{ inputs.run_tests == false && 'false' || 'true' }}
 
     steps:
       - name: Checkout source
@@ -57,7 +55,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run verification tests
-        if: env.RUN_TESTS == 'true'
+        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
         working-directory: src
         run: |
           ./gradlew :level-api:test :level-core:test :level-rules-sample:test :sample-app:check
@@ -75,7 +73,7 @@ jobs:
             }
 
       - name: Clean previous SNAPSHOT artifacts
-        if: env.CLEAN_SNAPSHOT == 'true'
+        if: github.event_name != 'workflow_dispatch' || inputs.clean_snapshot
         run: |
           python3 src/.github/scripts/manage_static_maven.py clean-snapshot \
             --repo-dir repo-out \
