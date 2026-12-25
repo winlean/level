@@ -1,0 +1,362 @@
+package com.zxhhyj.level.gradle
+
+import org.gradle.testkit.runner.GradleRunner
+import org.gradle.testkit.runner.TaskOutcome
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class LevelGradlePluginTest {
+
+    @Test
+    fun `Gradle plugin applies level kernel and external rule pack via levelRule and fails on violation`() {
+        val projectDir = Files.createTempDirectory("level-gradle-test").toFile()
+        try {
+            val testRepoDir = File(System.getProperty("level.test.repo")).canonicalFile
+            val levelVersion = System.getProperty("level.version")
+            val repoFile = File("../gradle/repositories.txt").canonicalFile
+            val repoPathEscaped = repoFile.absolutePath.replace("\\", "/")
+
+            fun repoBlock(includeTestRepo: Boolean): String = buildString {
+                if (includeTestRepo) {
+                    appendLine("""maven(url = uri("${testRepoDir.toURI()}"))""")
+                    appendLine("mavenLocal()")
+                }
+                appendLine("""val repoCatalog = file("$repoPathEscaped").readLines()""")
+                appendLine("""    .map { it.substringBefore('#').trim() }""")
+                appendLine("""    .filter { it.contains('=') }""")
+                appendLine("""    .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }""")
+                appendLine("""listOf("aliyun-plugins", "aliyun-public", "jetbrains-cache", "maven-central")""")
+                appendLine("""    .forEach { maven(repoCatalog.getValue(it)) }""")
+            }
+
+            File(projectDir, "settings.gradle.kts").writeText(
+                """
+                pluginManagement {
+                    repositories {
+                        ${repoBlock(true)}
+                    }
+                }
+                dependencyResolutionManagement {
+                    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+                    repositories {
+                        ${repoBlock(true)}
+                    }
+                }
+                rootProject.name = "test-consumer"
+                """.trimIndent()
+            )
+
+            // Putting the plugin + rule pack in buildSrc shares one classloader so RuleRef types match with zero strings!
+            val buildSrcDir = File(projectDir, "buildSrc").apply { mkdirs() }
+            File(buildSrcDir, "settings.gradle.kts").writeText(
+                """
+                pluginManagement {
+                    repositories {
+                        ${repoBlock(false)}
+                    }
+                }
+                dependencyResolutionManagement {
+                    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+                    repositories {
+                        ${repoBlock(true)}
+                    }
+                }
+                """.trimIndent()
+            )
+            File(buildSrcDir, "build.gradle.kts").writeText(
+                """
+                plugins {
+                    `kotlin-dsl`
+                }
+                dependencies {
+                    implementation("com.zxhhyj:level-gradle-plugin:$levelVersion")
+                    implementation("com.zxhhyj:level-rules-sample:$levelVersion")
+                }
+                """.trimIndent()
+            )
+
+            File(projectDir, "build.gradle.kts").writeText(
+                """
+                import com.zxhhyj.level.api.Severity
+                import com.zxhhyj.level.samples.SafetyRules
+
+                plugins {
+                    kotlin("jvm") version "2.4.21"
+                    id("com.zxhhyj.level")
+                }
+
+                dependencies {
+                    levelRule("com.zxhhyj:level-rules-sample:$levelVersion")
+                }
+
+                level {
+                    explicitRulesOnly.set(true)
+                    enable(SafetyRules.noDivByZero, Severity.ERROR)
+                }
+                """.trimIndent()
+            )
+
+            val srcDir = File(projectDir, "src/main/kotlin/demo").apply { mkdirs() }
+            File(srcDir, "SafeMath.kt").writeText(
+                """
+                package demo
+
+                fun divSafe(a: Int, b: Int): Int {
+                    require(b != 0)
+                    return a / b
+                }
+                """.trimIndent()
+            )
+
+            val okResult = GradleRunner.create()
+                .withProjectDir(projectDir)
+                .withArguments("compileKotlin", "--stacktrace")
+                .build()
+            assertEquals(TaskOutcome.SUCCESS, okResult.task(":compileKotlin")?.outcome)
+
+            File(srcDir, "UnsafeMath.kt").writeText(
+                """
+                package demo
+
+                fun divUnsafe(a: Int, b: Int): Int = a / b
+                """.trimIndent()
+            )
+
+            val failResult = GradleRunner.create()
+                .withProjectDir(projectDir)
+                .withArguments("compileKotlin")
+                .buildAndFail()
+            assertTrue(failResult.output.contains("[DivByZero]") && failResult.output.contains("b = 0"), failResult.output)
+        } finally {
+            projectDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `Gradle plugin verifies KMP commonMain and all KMP target platforms`() {
+        val projectDir = Files.createTempDirectory("level-kmp-gradle-test").toFile()
+        try {
+            val testRepoDir = File(System.getProperty("level.test.repo")).canonicalFile
+            val levelVersion = System.getProperty("level.version")
+            val repoFile = File("../gradle/repositories.txt").canonicalFile
+            val repoPathEscaped = repoFile.absolutePath.replace("\\", "/")
+
+            fun repoBlock(includeTestRepo: Boolean, isPluginManagement: Boolean): String = buildString {
+                if (includeTestRepo) {
+                    appendLine("""maven(url = uri("${testRepoDir.toURI()}"))""")
+                    appendLine("mavenLocal()")
+                }
+                val keys = if (isPluginManagement) {
+                    """listOf("aliyun-plugins", "aliyun-public", "jetbrains-cache")"""
+                } else {
+                    """listOf("aliyun-public", "jetbrains-cache", "maven-central")"""
+                }
+                appendLine("""val repoCatalog = file("$repoPathEscaped").readLines()""")
+                appendLine("""    .map { it.substringBefore('#').trim() }""")
+                appendLine("""    .filter { it.contains('=') }""")
+                appendLine("""    .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }""")
+                appendLine("""$keys""")
+                appendLine("""    .forEach { maven(repoCatalog.getValue(it)) }""")
+            }
+
+            File(projectDir, "gradle.properties").writeText(
+                """
+                kotlin.native.ignoreDisabledTargets=true
+                """.trimIndent()
+            )
+
+            File(projectDir, "settings.gradle.kts").writeText(
+                """
+                pluginManagement {
+                    repositories {
+                        ${repoBlock(true, isPluginManagement = true)}
+                    }
+                }
+                dependencyResolutionManagement {
+                    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+                    repositories {
+                        ${repoBlock(true, isPluginManagement = false)}
+                    }
+                }
+                rootProject.name = "test-kmp-consumer"
+                """.trimIndent()
+            )
+
+            val buildSrcDir = File(projectDir, "buildSrc").apply { mkdirs() }
+            File(buildSrcDir, "settings.gradle.kts").writeText(
+                """
+                pluginManagement {
+                    repositories {
+                        ${repoBlock(false, isPluginManagement = true)}
+                    }
+                }
+                dependencyResolutionManagement {
+                    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+                    repositories {
+                        ${repoBlock(true, isPluginManagement = false)}
+                    }
+                }
+                """.trimIndent()
+            )
+            File(buildSrcDir, "build.gradle.kts").writeText(
+                """
+                plugins {
+                    `kotlin-dsl`
+                }
+                dependencies {
+                    implementation("com.zxhhyj:level-gradle-plugin:$levelVersion")
+                    implementation("com.zxhhyj:level-rules-sample:$levelVersion")
+                }
+                """.trimIndent()
+            )
+
+            File(projectDir, "build.gradle.kts").writeText(
+                """
+                import com.zxhhyj.level.api.Severity
+                import com.zxhhyj.level.samples.CoroutineRules
+                import com.zxhhyj.level.samples.SafetyRules
+                import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+
+                plugins {
+                    kotlin("multiplatform") version "2.4.21"
+                    id("com.zxhhyj.level")
+                }
+
+                kotlin {
+                    jvm()
+                    js { nodejs() }
+                    @OptIn(ExperimentalWasmDsl::class)
+                    wasmJs { nodejs() }
+                    @OptIn(ExperimentalWasmDsl::class)
+                    wasmWasi { nodejs() }
+                    macosArm64()
+                    iosArm64()
+                    iosSimulatorArm64()
+                    tvosArm64()
+                    tvosSimulatorArm64()
+                    watchosArm64()
+                    watchosSimulatorArm64()
+                    linuxX64()
+                    linuxArm64()
+                    mingwX64()
+                    androidNativeArm64()
+                    androidNativeX64()
+
+                    sourceSets {
+                        commonMain.dependencies {
+                            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+                        }
+                    }
+                }
+
+                dependencies {
+                    levelRule("com.zxhhyj:level-rules-sample:$levelVersion")
+                }
+
+                level {
+                    explicitRulesOnly.set(true)
+                    enable(CoroutineRules.noSwallowCancellation, Severity.ERROR)
+                    enable(SafetyRules.noDivByZero, Severity.ERROR)
+                    enable(SafetyRules.requireAndCheck, Severity.ERROR)
+                }
+                """.trimIndent()
+            )
+
+            val commonDir = File(projectDir, "src/commonMain/kotlin/demo").apply { mkdirs() }
+            File(commonDir, "CommonSafe.kt").writeText(
+                """
+                package demo
+
+                import kotlinx.coroutines.CancellationException
+                import kotlinx.coroutines.delay
+
+                suspend fun commonFetch(): String? {
+                    return try {
+                        delay(1)
+                        "ok"
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+
+                fun commonSafeDiv(a: Int, b: Int): Int {
+                    require(b > 0)
+                    val res = a / b
+                    check(b > 0)
+                    return res
+                }
+                """.trimIndent()
+            )
+
+            val compileTasks = listOf(
+                "compileCommonMainKotlinMetadata",
+                "compileKotlinJvm",
+                "compileKotlinJs",
+                "compileKotlinWasmJs",
+                "compileKotlinWasmWasi",
+                "compileKotlinMacosArm64",
+                "compileKotlinIosArm64",
+                "compileKotlinIosSimulatorArm64",
+                "compileKotlinTvosArm64",
+                "compileKotlinTvosSimulatorArm64",
+                "compileKotlinWatchosArm64",
+                "compileKotlinWatchosSimulatorArm64",
+                "compileKotlinLinuxX64",
+                "compileKotlinLinuxArm64",
+                "compileKotlinMingwX64",
+                "compileKotlinAndroidNativeArm64",
+                "compileKotlinAndroidNativeX64"
+            )
+
+            val okResult = GradleRunner.create()
+                .withProjectDir(projectDir)
+                .withArguments(compileTasks + "--stacktrace")
+                .build()
+            for (taskName in compileTasks) {
+                assertEquals(TaskOutcome.SUCCESS, okResult.task(":$taskName")?.outcome, "Expected $taskName to succeed")
+            }
+
+            // Verify violations in commonMain are caught across non-JVM targets (JS, WasmJs, Native)
+            File(commonDir, "CommonUnsafe.kt").writeText(
+                """
+                package demo
+
+                import kotlinx.coroutines.delay
+
+                suspend fun unsafeSwallow(): String? {
+                    return try {
+                        delay(1)
+                        "ok"
+                    } catch (_: Exception) {
+                        null
+                    }
+                }
+
+                fun unsafeDiv(a: Int, b: Int): Int = a / b
+                """.trimIndent()
+            )
+
+            for (targetTask in listOf("compileKotlinJs", "compileKotlinWasmJs", "compileKotlinMacosArm64", "compileKotlinLinuxX64")) {
+                val failResult = GradleRunner.create()
+                    .withProjectDir(projectDir)
+                    .withArguments(targetTask)
+                    .buildAndFail()
+                assertTrue(
+                    failResult.output.contains("may swallow CancellationException"),
+                    "Expected noSwallowCancellation failure on $targetTask:\n${failResult.output}"
+                )
+                assertTrue(
+                    failResult.output.contains("[DivByZero]") && failResult.output.contains("b = 0"),
+                    "Expected DivByZero failure on $targetTask:\n${failResult.output}"
+                )
+            }
+        } finally {
+            projectDir.deleteRecursively()
+        }
+    }
+}

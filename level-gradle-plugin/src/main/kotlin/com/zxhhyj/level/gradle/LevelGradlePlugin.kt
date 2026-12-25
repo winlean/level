@@ -1,13 +1,17 @@
 package com.zxhhyj.level.gradle
 
 import org.gradle.api.Project
+import org.gradle.api.attributes.Category
+import org.gradle.api.attributes.LibraryElements
+import org.gradle.api.attributes.Usage
+import org.gradle.api.attributes.java.TargetJvmEnvironment
 import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.PathSensitivity
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilation
 import org.jetbrains.kotlin.gradle.plugin.KotlinCompilerPluginSupportPlugin
 import org.jetbrains.kotlin.gradle.plugin.SubpluginArtifact
 import org.jetbrains.kotlin.gradle.plugin.SubpluginOption
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
+import org.jetbrains.kotlin.gradle.tasks.BaseKotlinCompile
 
 class LevelGradlePlugin : KotlinCompilerPluginSupportPlugin {
 
@@ -17,6 +21,15 @@ class LevelGradlePlugin : KotlinCompilerPluginSupportPlugin {
             isCanBeResolved = true
             isCanBeConsumed = false
             description = "External LevelRulePack JARs loaded into the level K2 compiler plugin."
+            attributes { attrs ->
+                attrs.attribute(Usage.USAGE_ATTRIBUTE, target.objects.named(Usage::class.java, Usage.JAVA_RUNTIME))
+                attrs.attribute(Category.CATEGORY_ATTRIBUTE, target.objects.named(Category::class.java, Category.LIBRARY))
+                attrs.attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, target.objects.named(LibraryElements::class.java, LibraryElements.JAR))
+                attrs.attribute(
+                    TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE,
+                    target.objects.named(TargetJvmEnvironment::class.java, TargetJvmEnvironment.STANDARD_JVM)
+                )
+            }
         }
     }
 
@@ -44,7 +57,9 @@ class LevelGradlePlugin : KotlinCompilerPluginSupportPlugin {
             task.inputs.files(levelRuleConfig)
                 .withPropertyName("levelRuleClasspath")
                 .withPathSensitivity(PathSensitivity.RELATIVE)
-            if (task is KotlinCompilationTask<*>) {
+            if (task is BaseKotlinCompile) {
+                task.pluginClasspath.from(levelRuleConfig)
+            } else {
                 task.compilerOptions.freeCompilerArgs.addAll(
                     project.provider {
                         levelRuleConfig.files.map { jar -> "-Xplugin=${jar.absolutePath}" }

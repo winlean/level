@@ -24,6 +24,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "level"
 
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
+
 include(":level-api")
 include(":level-core")
 include(":level-gradle-plugin")

@@ -21,7 +21,7 @@ class IrLevelElement(
     val file: IrFile
 ) : LevelElement {
     override val location: SourceLocation? by lazy {
-        if (irElement is IrDeclaration || irElement.startOffset >= 0) {
+        if (irElement.startOffset >= 0 && irElement.endOffset >= 0) {
             val info = file.fileEntry.getSourceRangeInfo(irElement.startOffset, irElement.endOffset)
             SourceLocation(
                 filePath = file.fileEntry.name,

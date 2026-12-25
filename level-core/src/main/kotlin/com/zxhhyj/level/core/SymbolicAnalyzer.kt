@@ -12,7 +12,11 @@ import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrVariable
 import org.jetbrains.kotlin.ir.expressions.*
 import org.jetbrains.kotlin.ir.symbols.UnsafeDuringIrConstructionAPI
+import org.jetbrains.kotlin.ir.types.IrType
+import org.jetbrains.kotlin.ir.types.isByte
+import org.jetbrains.kotlin.ir.types.isInt
 import org.jetbrains.kotlin.ir.types.isLong
+import org.jetbrains.kotlin.ir.types.isShort
 import org.jetbrains.kotlin.ir.util.fqNameWhenAvailable
 
 private const val KOTLIN_REQUIRE_FQ = "kotlin.require"
@@ -281,7 +285,7 @@ class SymbolicAnalyzer(
                 return evalExpr(args[0], state)
             }
 
-            if (args.size == 2 && isBuiltinNumericOp(fq, name)) {
+            if (args.size == 2 && isBuiltinNumericOp(fq, name, args[0].type, args[1].type)) {
                 val bitWidth = if (args[0].type.isLong() || args[1].type.isLong()) 64 else 32
                 return evalPair(args[0], args[1], state) { st, l, r ->
                     val kind = when (name) {
@@ -449,9 +453,25 @@ class SymbolicAnalyzer(
             return null
         }
 
-        private fun isBuiltinNumericOp(fqName: String, name: String): Boolean =
-            fqName.startsWith("kotlin.Int.") || fqName.startsWith("kotlin.Long.") ||
-                name in setOf("plus", "minus", "times", "div", "rem")
+        private fun isBuiltinNumericOp(
+            fqName: String,
+            name: String,
+            leftType: IrType,
+            rightType: IrType
+        ): Boolean {
+            if (name !in setOf("plus", "minus", "times", "div", "rem")) return false
+            if (fqName.startsWith("kotlin.Int.") ||
+                fqName.startsWith("kotlin.Long.") ||
+                fqName.startsWith("kotlin.Short.") ||
+                fqName.startsWith("kotlin.Byte.")
+            ) {
+                return true
+            }
+            return leftType.isIntegerType() && rightType.isIntegerType()
+        }
+
+        private fun IrType.isIntegerType(): Boolean =
+            isInt() || isLong() || isShort() || isByte()
 
         private fun extractStdlibCalleeContracts(fn: IrFunction): Pair<List<Formula>, List<Formula>>? {
             if (fn == currentFn) return null

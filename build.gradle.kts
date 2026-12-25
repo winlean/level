@@ -18,6 +18,14 @@ subprojects {
                     name = "testRepo"
                     url = rootProject.layout.buildDirectory.dir("test-maven-repo").get().asFile.toURI()
                 }
+                val rawRepoDir = providers.gradleProperty("mavenRepoDir").orNull
+                if (!rawRepoDir.isNullOrBlank()) {
+                    maven {
+                        name = "staticRepo"
+                        val dirFile = java.io.File(rawRepoDir)
+                        url = (if (dirFile.isAbsolute) dirFile else rootProject.file(rawRepoDir)).toURI()
+                    }
+                }
             }
         }
     }

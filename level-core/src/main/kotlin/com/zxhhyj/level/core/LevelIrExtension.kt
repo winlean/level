@@ -28,7 +28,7 @@ class LevelIrExtension(
 
         val flowAnalyzers = configuredRules
             .filter { it.rule is FlowRule }
-            .map { FlowAnalyzer(it, messageCollector) }
+            .map { FlowAnalyzer(it, messageCollector, pluginContext) }
 
         val symbolicRules = configuredRules.filter { it.rule is SymbolicRule }
         val symbolicAnalyzer = if (symbolicRules.isNotEmpty()) {

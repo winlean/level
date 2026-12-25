@@ -1,6 +1,7 @@
 package com.zxhhyj.level.core
 
 import com.zxhhyj.level.api.*
+import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
@@ -18,7 +19,8 @@ import org.jetbrains.kotlin.ir.visitors.acceptChildrenVoid
 @OptIn(UnsafeDuringIrConstructionAPI::class)
 class FlowAnalyzer(
     private val configuredRule: ConfiguredRule,
-    private val messageCollector: MessageCollector
+    private val messageCollector: MessageCollector,
+    private val pluginContext: IrPluginContext? = null
 ) {
     private val rule = configuredRule.rule as FlowRule
 
@@ -312,7 +314,7 @@ class FlowAnalyzer(
         override val element: LevelElement = IrLevelElement(irCatch, file)
 
         override fun canCatchType(type: TypeRef): Boolean =
-            SymbolMatcher.isTypeRefSubtypeOf(type, irCatch.catchParameter.type)
+            SymbolMatcher.isTypeRefSubtypeOf(type, irCatch.catchParameter.type, pluginContext, file)
 
         override fun catchesExactlyType(type: TypeRef): Boolean =
             SymbolMatcher.isSameType(irCatch.catchParameter.type, type)
@@ -327,7 +329,7 @@ class FlowAnalyzer(
                 aliasVars = aliasVars,
                 exitKind = ExitPathExplorer.ExitKind.NORMAL
             )
-            val exits = ExitPathExplorer(irCatch.catchParameter, assume).collectExits(irCatch.result, initialPath)
+            val exits = ExitPathExplorer(irCatch.catchParameter, assume, pluginContext, file).collectExits(irCatch.result, initialPath)
             if (exits.isEmpty()) return true
             return exits.all { exit -> predicate(IrExitPathView(exit)) }
         }
@@ -378,12 +380,18 @@ class FlowAnalyzer(
         private val assume: TypeCondition?
     )
 
-    private fun ExitPathExplorer(catchParam: IrVariable, assume: TypeCondition?) =
-        CatchExitCollector(catchParam, assume)
+    private fun ExitPathExplorer(
+        catchParam: IrVariable,
+        assume: TypeCondition?,
+        pluginContext: IrPluginContext?,
+        file: IrFile
+    ) = CatchExitCollector(catchParam, assume, pluginContext, file)
 
     private class CatchExitCollector(
         private val catchParam: IrVariable,
-        private val assume: TypeCondition?
+        private val assume: TypeCondition?,
+        private val pluginContext: IrPluginContext?,
+        private val file: IrFile
     ) {
         fun collectExits(
             expr: IrExpression,
@@ -558,19 +566,19 @@ class FlowAnalyzer(
                     when (cond.operator) {
                         IrTypeOperator.INSTANCEOF -> {
                             // `e is TargetType`: true if assumed type is a subtype of typeOperand
-                            if (SymbolMatcher.isTypeRefSubtypeOf(assumption.targetType, cond.typeOperand)) {
+                            if (SymbolMatcher.isTypeRefSubtypeOf(assumption.targetType, cond.typeOperand, pluginContext, file)) {
                                 return true
                             }
-                            if (SymbolMatcher.isDisjointConcreteClass(assumption.targetType, cond.typeOperand)) {
+                            if (SymbolMatcher.isDisjointConcreteClass(assumption.targetType, cond.typeOperand, pluginContext, file)) {
                                 return false
                             }
                         }
                         IrTypeOperator.NOT_INSTANCEOF -> {
                             // `e !is TargetType`: false if assumed type is a subtype of typeOperand
-                            if (SymbolMatcher.isTypeRefSubtypeOf(assumption.targetType, cond.typeOperand)) {
+                            if (SymbolMatcher.isTypeRefSubtypeOf(assumption.targetType, cond.typeOperand, pluginContext, file)) {
                                 return false
                             }
-                            if (SymbolMatcher.isDisjointConcreteClass(assumption.targetType, cond.typeOperand)) {
+                            if (SymbolMatcher.isDisjointConcreteClass(assumption.targetType, cond.typeOperand, pluginContext, file)) {
                                 return true
                             }
                         }

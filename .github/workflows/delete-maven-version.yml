@@ -1,0 +1,60 @@
+name: Delete Static Maven Version
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to delete (e.g. 0.1.0-SNAPSHOT or 0.1.0-alpha.1)'
+        required: true
+        type: string
+      artifact:
+        description: "Target coordinate ('all' or 'groupId:artifactId')"
+        required: true
+        default: 'all'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: static-maven-repo
+  cancel-in-progress: false
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    env:
+      MAVEN_BRANCH: maven-repo
+
+    steps:
+      - name: Checkout source scripts
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Checkout maven-repo branch
+        run: |
+          git clone --depth 1 --branch "$MAVEN_BRANCH" \
+            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" \
+            repo-out
+
+      - name: Delete version and update metadata
+        run: |
+          python3 src/.github/scripts/manage_static_maven.py delete \
+            --repo-dir repo-out \
+            --version "${{ inputs.version }}" \
+            --artifact "${{ inputs.artifact }}"
+          python3 src/.github/scripts/manage_static_maven.py index --repo-dir repo-out
+
+      - name: Commit and push maven-repo branch
+        working-directory: repo-out
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing deleted."
+            exit 0
+          fi
+          git commit -m "Delete ${{ inputs.artifact }}:${{ inputs.version }}"
+          git push origin "$MAVEN_BRANCH"

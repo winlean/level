@@ -1,8 +1,10 @@
-.gradle/
-.kotlin/
+# IDE 与本地环境
 .idea/
 *.iml
-build/
-*/build/
 local.properties
 .DS_Store
+
+# Gradle / Kotlin 构建输出
+.gradle/
+.kotlin/
+**/build/

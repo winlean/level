@@ -1,0 +1,106 @@
+name: Publish Static Maven Repo
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - '.github/workflows/delete-maven-version.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (e.g. 0.1.0-SNAPSHOT or 0.1.0-alpha.1)'
+        required: true
+        default: '0.1.0-SNAPSHOT'
+        type: string
+      clean_snapshot:
+        description: 'Remove previous timestamped files for the same SNAPSHOT version before publishing'
+        required: true
+        default: true
+        type: boolean
+      run_tests:
+        description: 'Run tests before publishing'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: static-maven-repo
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      MAVEN_BRANCH: maven-repo
+      PUBLISH_VERSION: ${{ inputs.version || '0.1.0-SNAPSHOT' }}
+      CLEAN_SNAPSHOT: ${{ inputs.clean_snapshot == false && 'false' || 'true' }}
+      RUN_TESTS: ${{ inputs.run_tests == false && 'false' || 'true' }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          path: src
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run verification tests
+        if: env.RUN_TESTS == 'true'
+        working-directory: src
+        run: |
+          ./gradlew :level-api:test :level-core:test :level-rules-sample:test :sample-app:check
+          ./gradlew :level-gradle-plugin:test --tests "*Gradle plugin applies level kernel*"
+
+      - name: Checkout or initialize maven-repo branch
+        run: |
+          git clone --depth 1 --branch "$MAVEN_BRANCH" \
+            "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" \
+            repo-out 2>/dev/null || {
+              mkdir -p repo-out
+              cd repo-out
+              git init -b "$MAVEN_BRANCH"
+              git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+            }
+
+      - name: Clean previous SNAPSHOT artifacts
+        if: env.CLEAN_SNAPSHOT == 'true'
+        run: |
+          python3 src/.github/scripts/manage_static_maven.py clean-snapshot \
+            --repo-dir repo-out \
+            --version "$PUBLISH_VERSION"
+
+      - name: Publish artifacts to static Maven directory
+        working-directory: src
+        run: |
+          ./gradlew publishAllPublicationsToStaticRepoRepository \
+            -PreleaseVersion="$PUBLISH_VERSION" \
+            -PmavenRepoDir="../repo-out"
+
+      - name: Update repository index
+        run: |
+          python3 src/.github/scripts/manage_static_maven.py index --repo-dir repo-out
+
+      - name: Commit and push maven-repo branch
+        working-directory: repo-out
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+            exit 0
+          fi
+          git commit -m "Publish ${PUBLISH_VERSION} (${{ github.sha }})"
+          git push origin "$MAVEN_BRANCH"
