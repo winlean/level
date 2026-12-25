@@ -3,16 +3,16 @@
   <groupId>com.zxhhyj.level</groupId>
   <artifactId>com.zxhhyj.level.gradle.plugin</artifactId>
   <versioning>
-    <lastUpdated>20261225100152</lastUpdated>
+    <lastUpdated>20261225100539</lastUpdated>
     <snapshot>
-      <timestamp>20261225.100152</timestamp>
+      <timestamp>20261225.100539</timestamp>
       <buildNumber>1</buildNumber>
     </snapshot>
     <snapshotVersions>
       <snapshotVersion>
         <extension>pom</extension>
-        <value>0.1.0-20261225.100152-1</value>
-        <updated>20261225100152</updated>
+        <value>0.1.0-20261225.100539-1</value>
+        <updated>20261225100539</updated>
       </snapshotVersion>
     </snapshotVersions>
   </versioning>
