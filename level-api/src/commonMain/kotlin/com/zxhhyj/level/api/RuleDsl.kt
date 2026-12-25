@@ -190,6 +190,27 @@ data class CalleePreconditionEvent(
     val element: LevelElement
 )
 
+enum class SolverMode {
+    BUILTIN_ONLY,
+    AUTO_Z3_FALLBACK
+}
+
+data class LoopStepObligation(
+    val assumptions: List<Formula>,
+    val goal: Formula
+)
+
+data class LoopInvariantEvent(
+    val entryGoal: Formula,
+    val stepObligations: List<LoopStepObligation>,
+    val element: LevelElement
+)
+
+data class PostconditionEvent(
+    val ensuredFormula: Formula,
+    val element: LevelElement
+)
+
 data class SymbolicCallEvent(
     val calleeName: String,
     val args: List<SymExpr>,
@@ -203,7 +224,8 @@ interface SymbolicContext : FlowDiagnosticSink {
         at: LevelElement,
         message: String,
         kind: String = "Proof",
-        extraAssumptions: List<Formula> = emptyList()
+        extraAssumptions: List<Formula> = emptyList(),
+        overrideAssumptions: List<Formula>? = null
     ): ProofResult
 
     fun assume(formula: Formula)
@@ -219,7 +241,14 @@ class SymbolicRuleBuilder internal constructor(
     private val divOrRemHandlers = mutableListOf<SymbolicContext.(NumericOpEvent) -> Unit>()
     private val checkHandlers = mutableListOf<SymbolicContext.(StdlibCheckEvent) -> Unit>()
     private val calleePreconditionHandlers = mutableListOf<SymbolicContext.(CalleePreconditionEvent) -> Unit>()
+    private val loopInvariantHandlers = mutableListOf<SymbolicContext.(LoopInvariantEvent) -> Unit>()
+    private val postconditionHandlers = mutableListOf<SymbolicContext.(PostconditionEvent) -> Unit>()
     private val callHandlers = mutableListOf<Pair<CallableRef, SymbolicContext.(SymbolicCallEvent) -> Unit>>()
+    private var solverMode: SolverMode = SolverMode.BUILTIN_ONLY
+
+    fun solver(mode: SolverMode) {
+        solverMode = mode
+    }
 
     fun where(predicate: FunctionFilterScope.() -> Boolean) {
         predicates += { fn -> FunctionFilterScope(fn).predicate() }
@@ -241,6 +270,14 @@ class SymbolicRuleBuilder internal constructor(
         calleePreconditionHandlers += handler
     }
 
+    fun onLoopInvariant(handler: SymbolicContext.(LoopInvariantEvent) -> Unit) {
+        loopInvariantHandlers += handler
+    }
+
+    fun onPostcondition(handler: SymbolicContext.(PostconditionEvent) -> Unit) {
+        postconditionHandlers += handler
+    }
+
     fun onCall(callable: KFunction<*>, handler: SymbolicContext.(SymbolicCallEvent) -> Unit) {
         callHandlers += CallableRef.from(callable) to handler
     }
@@ -248,10 +285,13 @@ class SymbolicRuleBuilder internal constructor(
     internal fun build(packClassName: String): SymbolicRule = SymbolicRule(
         ref = RuleRef(ruleId, packClassName, defaultSeverity),
         predicates = predicates.toList(),
+        solverMode = solverMode,
         numericHandlers = numericHandlers.toList(),
         divOrRemHandlers = divOrRemHandlers.toList(),
         checkHandlers = checkHandlers.toList(),
         calleePreconditionHandlers = calleePreconditionHandlers.toList(),
+        loopInvariantHandlers = loopInvariantHandlers.toList(),
+        postconditionHandlers = postconditionHandlers.toList(),
         callHandlers = callHandlers.toList()
     )
 }

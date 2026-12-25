@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   publish:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     env:
       MAVEN_BRANCH: maven-repo
       PUBLISH_VERSION: ${{ inputs.version || '0.1.0-SNAPSHOT' }}
@@ -58,7 +58,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
         working-directory: src
         run: |
-          ./gradlew :level-api:test :level-core:test :level-rules-sample:test :sample-app:check
+          ./gradlew :level-api:jvmTest :level-core:test :level-rules-sample:test :sample-app:check
           ./gradlew :level-gradle-plugin:test --tests "*Gradle plugin applies level kernel*"
 
       - name: Checkout or initialize maven-repo branch

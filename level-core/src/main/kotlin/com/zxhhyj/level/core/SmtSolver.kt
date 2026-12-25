@@ -69,10 +69,33 @@ private data class LinearLeq(
 
 object SmtSolver {
 
-    fun prove(assumptions: List<Formula>, goal: Formula, inputParams: Set<String>): ProofResult {
+    private const val MAX_CONST_FORALL_UNROLL = 16L
+
+    fun prove(
+        assumptions: List<Formula>,
+        goal: Formula,
+        inputParams: Set<String>,
+        solverMode: SolverMode = SolverMode.BUILTIN_ONLY
+    ): ProofResult {
+        val result = proveBuiltin(assumptions, goal, inputParams)
+        if (result is ProofResult.Unknown && solverMode == SolverMode.AUTO_Z3_FALLBACK) {
+            return Z3Backend.solve(result.smtLib2, inputParams, result.reason)
+        }
+        return result
+    }
+
+    private fun proveBuiltin(
+        assumptions: List<Formula>,
+        goal: Formula,
+        inputParams: Set<String>
+    ): ProofResult {
         val assumptionFormula = conjoin(assumptions)
         val negatedQuery = FAnd(assumptionFormula, FNot(goal))
         val smtLib2 = buildSmtLib2(assumptions, goal)
+
+        if (containsUnexpandedQuantifier(negatedQuery)) {
+            return ProofResult.Unknown("Formula contains symbolic universal quantifier", smtLib2)
+        }
 
         val nnf = toNnf(negatedQuery)
         val branches = toDnfBranches(nnf, maxBranches = 256)
@@ -112,7 +135,9 @@ object SmtSolver {
     }
 
     fun isSatisfiable(formulas: List<Formula>): Boolean {
-        val nnf = toNnf(conjoin(formulas))
+        val conjoined = conjoin(formulas)
+        if (containsUnexpandedQuantifier(conjoined)) return true
+        val nnf = toNnf(conjoined)
         val branches = toDnfBranches(nnf, maxBranches = 128) ?: return true
         for (branch in branches) {
             val lin = linearizeConjuncts(branch)
@@ -121,6 +146,23 @@ object SmtSolver {
             }
         }
         return false
+    }
+
+    private fun containsUnexpandedQuantifier(f: Formula): Boolean = when (f) {
+        is FTrue, is FFalse, is FCmp -> false
+        is FNot -> containsUnexpandedQuantifier(f.inner)
+        is FAnd -> containsUnexpandedQuantifier(f.left) || containsUnexpandedQuantifier(f.right)
+        is FOr -> containsUnexpandedQuantifier(f.left) || containsUnexpandedQuantifier(f.right)
+        is FImplies -> containsUnexpandedQuantifier(f.premise) || containsUnexpandedQuantifier(f.conclusion)
+        is FForAll -> {
+            val lo = f.lower.evaluate(emptyMap())
+            val hi = f.upperExclusive.evaluate(emptyMap())
+            if (lo == null || hi == null || hi - lo > MAX_CONST_FORALL_UNROLL) {
+                true
+            } else {
+                containsUnexpandedQuantifier(f.body)
+            }
+        }
     }
 
     private sealed interface SatOutcome {
@@ -147,6 +189,20 @@ object SmtSolver {
                 else -> FCmp(f.left, op, f.right)
             }
         }
+        is FForAll -> {
+            val lo = f.lower.evaluate(emptyMap())
+                ?: error("Symbolic FForAll should be handled before toNnf: $f")
+            val hi = f.upperExclusive.evaluate(emptyMap())
+                ?: error("Symbolic FForAll should be handled before toNnf: $f")
+            if (hi <= lo) {
+                if (negated) FFalse else FTrue
+            } else {
+                val expanded = (lo until hi).map { k ->
+                    toNnf(f.body.substitute(mapOf(f.variable to SymConst(k))), negated)
+                }
+                if (negated) disjoin(expanded) else conjoin(expanded)
+            }
+        }
     }
 
     private fun toDnfBranches(f: Formula, maxBranches: Int): List<List<FCmp>>? = when (f) {
@@ -171,7 +227,7 @@ object SmtSolver {
             }
             out
         }
-        is FNot, is FImplies -> error("Expected NNF formula: $f")
+        is FNot, is FImplies, is FForAll -> error("Expected NNF formula: $f")
     }
 
     private data class LinearizationResult(
@@ -399,8 +455,10 @@ object SmtSolver {
         val vars = linkedSetOf<String>()
         assumptions.forEach { it.collectVars(vars) }
         goal.collectVars(vars)
+        val needsGeneralLogic = assumptions.any { it.needsGeneralSmtLogic() } || goal.needsGeneralSmtLogic()
+        val logic = if (needsGeneralLogic) "ALL" else "QF_LIA"
         return buildString {
-            appendLine("(set-logic QF_LIA)")
+            appendLine("(set-logic $logic)")
             for (v in vars) appendLine("(declare-const $v Int)")
             for (a in assumptions) appendLine("(assert ${a.toSmtLib()})")
             appendLine("(assert (not ${goal.toSmtLib()}))")
@@ -409,16 +467,39 @@ object SmtSolver {
     }
 }
 
-private fun SymExpr.collectVars(out: MutableSet<String>) {
+private fun Formula.needsGeneralSmtLogic(): Boolean = when (this) {
+    is FTrue, is FFalse -> false
+    is FNot -> inner.needsGeneralSmtLogic()
+    is FAnd -> left.needsGeneralSmtLogic() || right.needsGeneralSmtLogic()
+    is FOr -> left.needsGeneralSmtLogic() || right.needsGeneralSmtLogic()
+    is FImplies -> premise.needsGeneralSmtLogic() || conclusion.needsGeneralSmtLogic()
+    is FForAll -> true
+    is FCmp -> left.needsGeneralSmtLogic() || right.needsGeneralSmtLogic()
+}
+
+private fun SymExpr.needsGeneralSmtLogic(): Boolean = when (this) {
+    is SymConst, is SymVar -> false
+    is SymNeg -> inner.needsGeneralSmtLogic()
+    is SymAdd -> left.needsGeneralSmtLogic() || right.needsGeneralSmtLogic()
+    is SymSub -> left.needsGeneralSmtLogic() || right.needsGeneralSmtLogic()
+    is SymMul -> {
+        val lConst = left is SymConst
+        val rConst = right is SymConst
+        (!lConst && !rConst) || left.needsGeneralSmtLogic() || right.needsGeneralSmtLogic()
+    }
+    is SymDiv, is SymMod -> true
+}
+
+private fun SymExpr.collectVars(out: MutableSet<String>, bound: Set<String> = emptySet()) {
     when (this) {
         is SymConst -> Unit
-        is SymVar -> out.add(name)
-        is SymNeg -> inner.collectVars(out)
-        is SymAdd -> { left.collectVars(out); right.collectVars(out) }
-        is SymSub -> { left.collectVars(out); right.collectVars(out) }
-        is SymMul -> { left.collectVars(out); right.collectVars(out) }
-        is SymDiv -> { left.collectVars(out); right.collectVars(out) }
-        is SymMod -> { left.collectVars(out); right.collectVars(out) }
+        is SymVar -> if (name !in bound) out.add(name)
+        is SymNeg -> inner.collectVars(out, bound)
+        is SymAdd -> { left.collectVars(out, bound); right.collectVars(out, bound) }
+        is SymSub -> { left.collectVars(out, bound); right.collectVars(out, bound) }
+        is SymMul -> { left.collectVars(out, bound); right.collectVars(out, bound) }
+        is SymDiv -> { left.collectVars(out, bound); right.collectVars(out, bound) }
+        is SymMod -> { left.collectVars(out, bound); right.collectVars(out, bound) }
     }
 }
 
@@ -433,14 +514,19 @@ private fun SymExpr.toSmtLib(): String = when (this) {
     is SymMod -> "(mod ${left.toSmtLib()} ${right.toSmtLib()})"
 }
 
-private fun Formula.collectVars(out: MutableSet<String>) {
+private fun Formula.collectVars(out: MutableSet<String>, bound: Set<String> = emptySet()) {
     when (this) {
         is FTrue, is FFalse -> Unit
-        is FNot -> inner.collectVars(out)
-        is FAnd -> { left.collectVars(out); right.collectVars(out) }
-        is FOr -> { left.collectVars(out); right.collectVars(out) }
-        is FImplies -> { premise.collectVars(out); conclusion.collectVars(out) }
-        is FCmp -> { left.collectVars(out); right.collectVars(out) }
+        is FNot -> inner.collectVars(out, bound)
+        is FAnd -> { left.collectVars(out, bound); right.collectVars(out, bound) }
+        is FOr -> { left.collectVars(out, bound); right.collectVars(out, bound) }
+        is FImplies -> { premise.collectVars(out, bound); conclusion.collectVars(out, bound) }
+        is FCmp -> { left.collectVars(out, bound); right.collectVars(out, bound) }
+        is FForAll -> {
+            lower.collectVars(out, bound)
+            upperExclusive.collectVars(out, bound)
+            body.collectVars(out, bound + variable)
+        }
     }
 }
 
@@ -462,6 +548,7 @@ private fun Formula.toSmtLib(): String = when (this) {
         }
         "($opSmt ${left.toSmtLib()} ${right.toSmtLib()})"
     }
+    is FForAll -> "(forall (($variable Int)) (=> (and (<= ${lower.toSmtLib()} $variable) (< $variable ${upperExclusive.toSmtLib()})) ${body.toSmtLib()}))"
 }
 
 fun conjoin(formulas: List<Formula>): Formula =
@@ -470,5 +557,14 @@ fun conjoin(formulas: List<Formula>): Formula =
             acc is FTrue -> f
             f is FTrue -> acc
             else -> FAnd(acc, f)
+        }
+    }
+
+fun disjoin(formulas: List<Formula>): Formula =
+    formulas.fold<Formula, Formula>(FFalse) { acc, f ->
+        when {
+            acc is FFalse -> f
+            f is FFalse -> acc
+            else -> FOr(acc, f)
         }
     }

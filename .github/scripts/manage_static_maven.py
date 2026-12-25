@@ -17,7 +17,6 @@ DEFAULT_COORDINATES = [
     ("com.zxhhyj", "level-api"),
     ("com.zxhhyj", "level-core"),
     ("com.zxhhyj", "level-gradle-plugin"),
-    ("com.zxhhyj", "level-rules-sample"),
     ("com.zxhhyj.level", "com.zxhhyj.level.gradle.plugin"),
 ]
 
@@ -124,9 +123,26 @@ def update_artifact_metadata(art_dir: Path, group_id: str, artifact_id: str, rem
     write_checksums(metadata_path)
 
 
-def resolve_targets(artifact_arg: str) -> list[tuple[str, str]]:
-    if artifact_arg == "all":
+def discover_coordinates(repo_dir: Path) -> list[tuple[str, str]]:
+    if not repo_dir.exists():
         return list(DEFAULT_COORDINATES)
+    found: set[tuple[str, str]] = set()
+    for meta in repo_dir.rglob("maven-metadata.xml"):
+        parent = meta.parent
+        # Skip version-level SNAPSHOT metadata; artifact root has at least two segments under repo_dir
+        rel = parent.relative_to(repo_dir)
+        parts = rel.parts
+        if len(parts) < 2 or parts[-1].endswith("-SNAPSHOT"):
+            continue
+        group_id = ".".join(parts[:-1])
+        artifact_id = parts[-1]
+        found.add((group_id, artifact_id))
+    return sorted(found) if found else list(DEFAULT_COORDINATES)
+
+
+def resolve_targets(repo_dir: Path, artifact_arg: str) -> list[tuple[str, str]]:
+    if artifact_arg == "all":
+        return discover_coordinates(repo_dir)
     if ":" not in artifact_arg:
         raise ValueError(f"Expected 'all' or 'groupId:artifactId', got: {artifact_arg}")
     group_id, artifact_id = artifact_arg.split(":", 1)
@@ -136,7 +152,7 @@ def resolve_targets(artifact_arg: str) -> list[tuple[str, str]]:
 def cmd_clean_snapshots(repo_dir: Path, version: str) -> None:
     if not version.endswith("-SNAPSHOT"):
         return
-    for group_id, artifact_id in DEFAULT_COORDINATES:
+    for group_id, artifact_id in discover_coordinates(repo_dir):
         art_dir = artifact_dir(repo_dir, group_id, artifact_id)
         ver_dir = art_dir / version
         if ver_dir.exists():
@@ -146,7 +162,7 @@ def cmd_clean_snapshots(repo_dir: Path, version: str) -> None:
 
 def cmd_delete_version(repo_dir: Path, version: str, artifact_arg: str) -> None:
     deleted_any = False
-    for group_id, artifact_id in resolve_targets(artifact_arg):
+    for group_id, artifact_id in resolve_targets(repo_dir, artifact_arg):
         art_dir = artifact_dir(repo_dir, group_id, artifact_id)
         ver_dir = art_dir / version
         if ver_dir.exists():
@@ -165,7 +181,7 @@ def cmd_generate_index(repo_dir: Path) -> None:
     (repo_dir / ".nojekyll").write_text("", encoding="utf-8")
 
     rows: list[str] = []
-    for group_id, artifact_id in DEFAULT_COORDINATES:
+    for group_id, artifact_id in discover_coordinates(repo_dir):
         art_dir = artifact_dir(repo_dir, group_id, artifact_id)
         if not art_dir.exists():
             continue

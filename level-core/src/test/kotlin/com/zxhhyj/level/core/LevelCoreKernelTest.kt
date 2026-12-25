@@ -1,8 +1,12 @@
 package com.zxhhyj.level.core
 
 import com.zxhhyj.level.api.ProofResult
+import com.zxhhyj.level.api.SolverMode
+import com.zxhhyj.level.api.SymConst
 import com.zxhhyj.level.api.SymVar
+import com.zxhhyj.level.api.forAll
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -43,5 +47,40 @@ class LevelCoreKernelTest {
                 "kotlin.jvm.functions.Function1"
             )
         )
+    }
+
+    @Test
+    fun `SmtSolver unrolls bounded constant forAll and emits SMT-LIB2 forall for symbolic bounds`() {
+        val x = SymVar("x")
+        val provedSmall = SmtSolver.prove(
+            assumptions = listOf(x ge 10L),
+            goal = forAll(SymConst(0), SymConst(4), "i") { i -> (x + i) ge 10L },
+            inputParams = setOf("x")
+        )
+        assertIs<ProofResult.Proved>(provedSmall)
+
+        val n = SymVar("n")
+        val symbolicQuantifier = SmtSolver.prove(
+            assumptions = listOf(x ge 0L, n ge 1L),
+            goal = forAll(SymConst(0), n, "i") { i -> (x + i) ge 0L },
+            inputParams = setOf("x", "n"),
+            solverMode = SolverMode.BUILTIN_ONLY
+        )
+        val unknown = assertIs<ProofResult.Unknown>(symbolicQuantifier)
+        assertTrue(unknown.smtLib2.contains("(forall ((i Int))"), unknown.smtLib2)
+    }
+
+    @Test
+    fun `Z3Backend parses SMT-LIB2 integer counterexample models`() {
+        val parsed = Z3Backend.parseModel(
+            """
+            sat
+            (
+              (define-fun x () Int 0)
+              (define-fun y () Int (- 5))
+            )
+            """.trimIndent()
+        )
+        assertEquals(mapOf("x" to 0L, "y" to -5L), parsed)
     }
 }

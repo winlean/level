@@ -6,10 +6,13 @@
 
 ## 模块
 
-- `level-api`：规则编写能力 API 与无字符串 DSL（`LevelRulePack`、`flowRule`、`symbolicRule`、`CallableRef`、`TypeRef`）
-- `level-core`：Kotlin K2 编译器插件内核（`LevelCompilerPluginRegistrar`、`FlowAnalyzer`、`SymbolicAnalyzer`、`SmtSolver`），基于 K2 IR 符号表与控制流分析，支持 JVM / Android / JS / Wasm / Native 全平台目标
-- `level-gradle-plugin`：Gradle 插件（`id("com.zxhhyj.level")`，提供 `levelRule(...)` 与 `level { ... }` DSL，自动接入 JVM 与 Kotlin Multiplatform 所有编译目标）
-- `level-rules-sample`：外部规则包示例（含 `CoroutineRules.noSwallowCancellation`、`SafetyRules`、`BusinessFlowRules`）
+对外发布的纯底层底座（不含任何内置规则）：
+- `level-api`（KMP 全平台）：契约原语（`invariant`、`ensures`、`forAll`）与规则/定理编写强类型 DSL（`LevelRulePack`、`flowRule`、`symbolicRule`、`theorem`、`CallableRef`、`TypeRef`）
+- `level-core`（JVM 编译器插件）：K2 IR 分析与证明内核（`LevelCompilerPluginRegistrar`、`FlowAnalyzer`、`SymbolicAnalyzer`、`SmtSolver`、`CicKernel`、`TacticEngine`），支持 JVM / Android / JS / Wasm / Native 全平台编译目标
+- `level-gradle-plugin`（Gradle 插件）：提供 `id("com.zxhhyj.level")`、`levelRule(...)` 与 `level { ... }` DSL，自动接入 JVM 与 KMP 所有编译目标
+
+本地示例与测试（不对外发布）：
+- `level-rules-sample`：外部规则与定理扩展写法示例
 - `sample-app`：启用 `level` 进行编译期验证的示例模块
 
 ## Kotlin Multiplatform 使用方式
@@ -22,8 +25,21 @@ plugins {
     id("com.zxhhyj.level")
 }
 
+kotlin {
+    jvm()
+    // iosArm64(), js(), wasmJs(), linuxX64() ...
+
+    sourceSets {
+        commonMain.dependencies {
+            // 可选：在 commonMain 中使用 invariant / ensures / forAll 时引入
+            implementation("com.zxhhyj:level-api:<version>")
+        }
+    }
+}
+
 dependencies {
-    levelRule("com.zxhhyj:level-rules-sample:<version>")
+    // 挂载你自己编写的规则模块或外部规则库（level 本身不内置规则）
+    levelRule(project(":my-rules"))
 }
 ```
 
@@ -97,7 +113,8 @@ plugins {
 }
 
 dependencies {
-    levelRule("com.zxhhyj:level-rules-sample:0.1.0-SNAPSHOT")
+    // 挂载你自己的规则包
+    levelRule(project(":my-rules"))
 }
 ```
 

@@ -252,6 +252,120 @@ class SampleRulesVerificationTest {
         )
     }
 
+    @Test
+    fun `FormalContractRules proves valid loop invariant and postcondition and catches violations`() {
+        val good = """
+            package testdata
+            import com.zxhhyj.level.contracts.ensures
+            import com.zxhhyj.level.contracts.forAll
+            import com.zxhhyj.level.contracts.invariant
+
+            fun boundedInc(x: Int, m: Int): Int {
+                require(m >= 3 && x >= 0 && x < m)
+                return ensures((x + 1) % m) { res -> res >= 0 && res < m }
+            }
+
+            fun loopGood(m: Int, steps: Int): Int {
+                require(m >= 3 && steps >= 0)
+                check(forAll(0..2) { c -> c >= 0 })
+                var i = 0
+                var cur = 0
+                while (i < steps) {
+                    invariant { i >= 0 && i <= steps && cur >= 0 && cur < m }
+                    cur = boundedInc(cur, m)
+                    i += 1
+                }
+                check(i == steps && cur >= 0 && cur < m)
+                return cur
+            }
+        """.trimIndent()
+
+        val ok = compileWithRules(
+            good,
+            SafetyRules.requireAndCheck.id,
+            SafetyRules.noDivByZero.id,
+            FormalContractRules.loopAndPostcondition.id
+        )
+        assertEquals(ExitCode.OK, ok.exitCode, ok.formatted())
+
+        val badInvariantStep = """
+            package testdata
+            import com.zxhhyj.level.contracts.invariant
+
+            fun loopBad(steps: Int): Int {
+                require(steps >= 0)
+                var i = 0
+                while (i <= steps) {
+                    invariant { i >= 0 && i <= steps }
+                    i += 1
+                }
+                return i
+            }
+        """.trimIndent()
+
+        val failStep = compileWithRules(badInvariantStep, FormalContractRules.loopAndPostcondition.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, failStep.exitCode, failStep.formatted())
+        assertTrue(failStep.errors().any { it.contains("[InvariantStep]") }, failStep.formatted())
+
+        val badEnsures = """
+            package testdata
+            import com.zxhhyj.level.contracts.ensures
+
+            fun badPost(x: Int): Int {
+                require(x >= 0)
+                return ensures(x - 1) { res -> res >= 0 }
+            }
+        """.trimIndent()
+
+        val failPost = compileWithRules(badEnsures, FormalContractRules.loopAndPostcondition.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, failPost.exitCode, failPost.formatted())
+        assertTrue(failPost.errors().any { it.contains("[Ensures]") && it.contains("x = 0") }, failPost.formatted())
+    }
+
+    @Test
+    fun `SampleTheoremPack extracts annotation-free Kotlin function and verifies CIC induction proof`() {
+        val validImpl = """
+            package testdata
+            import com.zxhhyj.level.samples.PureMathSpec
+
+            object ValidMath : PureMathSpec {
+                override fun natDouble(n: Int): Int =
+                    if (n <= 0) 0 else natDouble(n - 1) + 2
+            }
+        """.trimIndent()
+
+        val ok = compileWithRules(validImpl, SampleTheoremPack.natDoubleEqAddSelf.id)
+        assertEquals(ExitCode.OK, ok.exitCode, ok.formatted())
+
+        val buggyImpl = """
+            package testdata
+            import com.zxhhyj.level.samples.PureMathSpec
+
+            object BuggyMath : PureMathSpec {
+                override fun natDouble(n: Int): Int =
+                    if (n <= 0) 0 else natDouble(n - 1) + 3
+            }
+        """.trimIndent()
+
+        val failBuggy = compileWithRules(buggyImpl, SampleTheoremPack.natDoubleEqAddSelf.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, failBuggy.exitCode, failBuggy.formatted())
+        assertTrue(failBuggy.errors().any { it.contains("failed kernel verification") }, failBuggy.formatted())
+
+        val nonTerminatingImpl = """
+            package testdata
+            import com.zxhhyj.level.samples.PureMathSpec
+
+            object NonTerminatingMath : PureMathSpec {
+                override fun natDouble(n: Int): Int =
+                    if (n <= 0) 0 else natDouble(n + 1)
+            }
+        """.trimIndent()
+
+        val failTerm = compileWithRules(nonTerminatingImpl, SampleTheoremPack.natDoubleEqAddSelf.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, failTerm.exitCode, failTerm.formatted())
+        assertTrue(failTerm.errors().any { it.contains("failed to extract") }, failTerm.formatted())
+    }
+
     private data class CompileOutcome(
         val exitCode: ExitCode,
         val messages: List<Pair<CompilerMessageSeverity, String>>

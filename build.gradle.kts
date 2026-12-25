@@ -10,6 +10,8 @@ allprojects {
     version = providers.gradleProperty("releaseVersion").orNull ?: "0.1.0-SNAPSHOT"
 }
 
+val publicReleaseModules = setOf("level-api", "level-core", "level-gradle-plugin")
+
 subprojects {
     plugins.withId("maven-publish") {
         extensions.configure<PublishingExtension> {
@@ -19,7 +21,7 @@ subprojects {
                     url = rootProject.layout.buildDirectory.dir("test-maven-repo").get().asFile.toURI()
                 }
                 val rawRepoDir = providers.gradleProperty("mavenRepoDir").orNull
-                if (!rawRepoDir.isNullOrBlank()) {
+                if (!rawRepoDir.isNullOrBlank() && project.name in publicReleaseModules) {
                     maven {
                         name = "staticRepo"
                         val dirFile = java.io.File(rawRepoDir)

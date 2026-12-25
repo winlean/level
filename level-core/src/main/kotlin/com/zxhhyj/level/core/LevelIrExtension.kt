@@ -3,6 +3,7 @@ package com.zxhhyj.level.core
 import com.zxhhyj.level.api.FlowRule
 import com.zxhhyj.level.api.FunctionView
 import com.zxhhyj.level.api.SymbolicRule
+import com.zxhhyj.level.api.TheoremRule
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
 import org.jetbrains.kotlin.backend.common.extensions.IrPluginContext
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
@@ -37,6 +38,9 @@ class LevelIrExtension(
             null
         }
 
+        val theoremRules = configuredRules.filter { it.rule is TheoremRule }
+        val theoremFunctions = mutableListOf<TheoremAnalyzer.ModuleFunction>()
+
         for (file in moduleFragment.files) {
             file.acceptChildrenVoid(object : IrVisitorVoid() {
                 override fun visitElement(element: IrElement) {
@@ -58,10 +62,17 @@ class LevelIrExtension(
                             analyzer.analyzeFunction(declaration, fnView, file)
                         }
                         symbolicAnalyzer?.analyzeFunction(declaration, fnView, file)
+                        if (theoremRules.isNotEmpty()) {
+                            theoremFunctions += TheoremAnalyzer.ModuleFunction(declaration, file)
+                        }
                     }
                     super.visitFunction(declaration)
                 }
             })
+        }
+
+        if (theoremRules.isNotEmpty()) {
+            TheoremAnalyzer(theoremRules, messageCollector).verifyModuleTheorems(theoremFunctions)
         }
     }
 }

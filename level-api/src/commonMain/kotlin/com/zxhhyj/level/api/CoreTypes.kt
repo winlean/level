@@ -1,8 +1,12 @@
 package com.zxhhyj.level.api
 
-import kotlin.jvm.internal.CallableReference
 import kotlin.reflect.KClass
 import kotlin.reflect.KFunction
+
+internal expect fun platformTypeRef(kClass: KClass<*>): TypeRef
+internal expect fun platformCallableRef(fn: KFunction<*>): CallableRef
+internal expect fun platformClassName(obj: Any): String
+internal expect fun platformClassPrefix(obj: Any): String
 
 enum class Severity {
     OFF,
@@ -39,10 +43,7 @@ data class TypeRef(
     val jvmBinaryName: String? = null
 ) {
     companion object {
-        fun from(kClass: KClass<*>): TypeRef {
-            val qn = kClass.qualifiedName ?: kClass.java.name
-            return TypeRef(qualifiedName = qn, jvmBinaryName = kClass.java.name)
-        }
+        fun from(kClass: KClass<*>): TypeRef = platformTypeRef(kClass)
 
         inline fun <reified T : Any> of(): TypeRef = from(T::class)
     }
@@ -58,29 +59,7 @@ data class CallableRef(
     val jvmSignature: String?
 ) {
     companion object {
-        fun from(fn: KFunction<*>): CallableRef {
-            if (fn is CallableReference) {
-                val owner = fn.owner
-                val ownerClass = (owner as? KClass<*>)?.qualifiedName
-                val pkg = if (ownerClass == null && owner is kotlin.jvm.internal.ClassBasedDeclarationContainer) {
-                    owner.jClass.`package`?.name
-                } else {
-                    null
-                }
-                return CallableRef(
-                    name = fn.name,
-                    ownerClassFqName = ownerClass,
-                    packageName = pkg,
-                    jvmSignature = fn.signature
-                )
-            }
-            return CallableRef(
-                name = fn.name,
-                ownerClassFqName = null,
-                packageName = null,
-                jvmSignature = null
-            )
-        }
+        fun from(fn: KFunction<*>): CallableRef = platformCallableRef(fn)
     }
 }
 

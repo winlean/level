@@ -217,6 +217,7 @@ class LevelGradlePluginTest {
                 """
                 import com.zxhhyj.level.api.Severity
                 import com.zxhhyj.level.samples.CoroutineRules
+                import com.zxhhyj.level.samples.FormalContractRules
                 import com.zxhhyj.level.samples.SafetyRules
                 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
@@ -247,6 +248,7 @@ class LevelGradlePluginTest {
 
                     sourceSets {
                         commonMain.dependencies {
+                            implementation("com.zxhhyj:level-api:$levelVersion")
                             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
                         }
                     }
@@ -261,6 +263,7 @@ class LevelGradlePluginTest {
                     enable(CoroutineRules.noSwallowCancellation, Severity.ERROR)
                     enable(SafetyRules.noDivByZero, Severity.ERROR)
                     enable(SafetyRules.requireAndCheck, Severity.ERROR)
+                    enable(FormalContractRules.loopAndPostcondition, Severity.ERROR)
                 }
                 """.trimIndent()
             )
@@ -270,6 +273,9 @@ class LevelGradlePluginTest {
                 """
                 package demo
 
+                import com.zxhhyj.level.contracts.ensures
+                import com.zxhhyj.level.contracts.forAll
+                import com.zxhhyj.level.contracts.invariant
                 import kotlinx.coroutines.CancellationException
                 import kotlinx.coroutines.delay
 
@@ -289,6 +295,19 @@ class LevelGradlePluginTest {
                     val res = a / b
                     check(b > 0)
                     return res
+                }
+
+                fun commonBoundedLoop(m: Int, steps: Int): Int {
+                    require(m >= 3 && steps >= 0)
+                    check(forAll(0..2) { c -> c >= 0 })
+                    var i = 0
+                    var cur = 0
+                    while (i < steps) {
+                        invariant { i >= 0 && i <= steps && cur >= 0 && cur < m }
+                        cur = ensures((cur + 1) % m) { r -> r >= 0 && r < m }
+                        i += 1
+                    }
+                    return ensures(cur) { r -> r >= 0 && r < m }
                 }
                 """.trimIndent()
             )

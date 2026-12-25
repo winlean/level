@@ -18,9 +18,9 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    dependsOn(tasks.jar)
+    dependsOn(tasks.jar, ":level-api:jvmJar")
     systemProperty("level.core.jar", tasks.jar.get().archiveFile.get().asFile.absolutePath)
-    systemProperty("level.api.jar", project(":level-api").tasks.named<Jar>("jar").get().archiveFile.get().asFile.absolutePath)
+    systemProperty("level.api.jar", project(":level-api").tasks.named<Jar>("jvmJar").get().archiveFile.get().asFile.absolutePath)
 }
 
 publishing {

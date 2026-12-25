@@ -2,6 +2,7 @@ package com.zxhhyj.level.samples
 
 import com.zxhhyj.level.api.LevelRulePack
 import com.zxhhyj.level.api.LevelRuleSetProvider
+import com.zxhhyj.level.api.SolverMode
 import com.zxhhyj.level.api.alreadyRethrowsBefore
 import com.zxhhyj.level.api.calls
 import com.zxhhyj.level.api.canCatch
@@ -118,8 +119,108 @@ object BusinessFlowRules : LevelRulePack() {
     }
 }
 
+object FormalContractRules : LevelRulePack() {
+
+    val loopAndPostcondition by symbolicRule {
+        solver(SolverMode.AUTO_Z3_FALLBACK)
+
+        onLoopInvariant { loop ->
+            prove(
+                goal = loop.entryGoal,
+                at = loop.element,
+                message = "Loop invariant '${loop.entryGoal.toPrettyString()}' may not hold on entry",
+                kind = "InvariantEntry"
+            )
+            for (step in loop.stepObligations) {
+                prove(
+                    goal = step.goal,
+                    at = loop.element,
+                    message = "Loop invariant '${step.goal.toPrettyString()}' may not be preserved by loop body",
+                    kind = "InvariantStep",
+                    overrideAssumptions = step.assumptions
+                )
+            }
+        }
+
+        onPostcondition { event ->
+            prove(
+                goal = event.ensuredFormula,
+                at = event.element,
+                message = "Postcondition '${event.ensuredFormula.toPrettyString()}' may fail",
+                kind = "Ensures"
+            )
+        }
+    }
+}
+
+object FormalTheoremRules : LevelRulePack() {
+
+    val natAddZeroRight by theorem {
+        goal {
+            forAll("n", Nat) { n -> (n + 0) eq n }
+        }
+        proof {
+            intro("n")
+            induction("n") {
+                base { refl() }
+                step("k", "ih") { _, ih ->
+                    simpl()
+                    rewrite(ih)
+                    refl()
+                }
+            }
+        }
+    }
+
+    val natAddComm by theorem {
+        goal {
+            forAll("a", Nat) { a ->
+                forAll("b", Nat) { b -> (a + b) eq (b + a) }
+            }
+        }
+        proof {
+            intro("a", "b")
+            omega()
+        }
+    }
+}
+
+/** Pure Kotlin interface without any annotations; targets can be extracted and verified by [SampleTheoremPack]. */
+interface PureMathSpec {
+    fun natDouble(n: Int): Int
+}
+
+object SampleTheoremPack : LevelRulePack() {
+
+    val natDoubleEqAddSelf by theorem {
+        target(PureMathSpec::natDouble)
+        goal {
+            forAll("n", Nat) { n ->
+                call(PureMathSpec::natDouble, n) eq (n + n)
+            }
+        }
+        proof {
+            intro("n")
+            induction("n") {
+                base {
+                    unfold(PureMathSpec::natDouble)
+                    refl()
+                }
+                step("k", "ih") { _, ih ->
+                    unfold(PureMathSpec::natDouble)
+                    simpl()
+                    rewrite(ih)
+                    omega()
+                }
+            }
+        }
+    }
+}
+
 class SampleRuleProvider : LevelRuleSetProvider(
     CoroutineRules,
     SafetyRules,
-    BusinessFlowRules
+    BusinessFlowRules,
+    FormalContractRules,
+    FormalTheoremRules
 )

@@ -21,6 +21,9 @@ import org.jetbrains.kotlin.ir.util.fqNameWhenAvailable
 
 private const val KOTLIN_REQUIRE_FQ = "kotlin.require"
 private const val KOTLIN_CHECK_FQ = "kotlin.check"
+private const val LEVEL_INVARIANT_FQ = "com.zxhhyj.level.contracts.invariant"
+private const val LEVEL_ENSURES_FQ = "com.zxhhyj.level.contracts.ensures"
+private const val LEVEL_FORALL_FQ = "com.zxhhyj.level.contracts.forAll"
 
 @OptIn(UnsafeDuringIrConstructionAPI::class)
 class SymbolicAnalyzer(
@@ -89,10 +92,12 @@ class SymbolicAnalyzer(
                 at: LevelElement,
                 message: String,
                 kind: String,
-                extraAssumptions: List<Formula>
+                extraAssumptions: List<Formula>,
+                overrideAssumptions: List<Formula>?
             ): ProofResult {
-                val assumptions = mutableState.state.pathConditions + extraAssumptions
-                val res = SmtSolver.prove(assumptions, goal, paramNames)
+                val assumptions = (overrideAssumptions ?: mutableState.state.pathConditions) + extraAssumptions
+                val solverMode = (cfg.rule as SymbolicRule).solverMode
+                val res = SmtSolver.prove(assumptions, goal, paramNames, solverMode)
                 when (res) {
                     is ProofResult.Proved -> Unit
                     is ProofResult.Disproved -> {
@@ -183,8 +188,102 @@ class SymbolicAnalyzer(
                 }
             }
             is IrThrow -> evalExpr(stmt.value, state).map { (st, _) -> st.copy(terminated = true) }
+            is IrWhileLoop -> execWhileLoop(stmt, state)
             is IrExpression -> evalExpr(stmt, state).map { it.first }
             else -> listOf(state)
+        }
+
+        private fun execWhileLoop(loop: IrWhileLoop, state: SymState): List<SymState> {
+            val bodyStmts = when (val b = loop.body) {
+                is IrBlock -> b.statements
+                null -> emptyList()
+                else -> listOf(b)
+            }
+            val assignedDecls = collectAssignedDecls(loop.body)
+            val mutatedVarNames = assignedDecls.flatMap { decl ->
+                val mapped = (state.env[decl] as? SymVar)?.name
+                listOfNotNull(decl.name.asString(), mapped)
+            }.toSet()
+            val invariantOuterConditions = state.pathConditions.filter { cond ->
+                val vars = linkedSetOf<String>()
+                collectFormulaVarNames(cond, vars)
+                vars.none { it in mutatedVarNames }
+            }
+
+            val invCall = bodyStmts.firstOrNull() as? IrCall
+            val hasInvariant = invCall?.symbol?.owner?.fqNameWhenAvailable?.asString() == LEVEL_INVARIANT_FQ
+
+            if (!hasInvariant) {
+                val havocEnv = LinkedHashMap(state.env)
+                for (decl in assignedDecls) {
+                    havocEnv[decl] = SymVar("${decl.name.asString()}_post_${opaqueCounter++}")
+                }
+                return listOf(state.copy(env = havocEnv, pathConditions = invariantOuterConditions))
+            }
+
+            val entryGoal = extractZeroArgPredicateFormula(invCall, state) ?: return listOf(state)
+
+            val havocEnv = LinkedHashMap(state.env)
+            for (decl in assignedDecls) {
+                havocEnv[decl] = SymVar("${decl.name.asString()}_loop_${opaqueCounter++}")
+            }
+            val preStepBase = state.copy(env = havocEnv, pathConditions = invariantOuterConditions)
+            val invAssume = extractZeroArgPredicateFormula(invCall, preStepBase) ?: return listOf(state)
+            val condAssume = evalFormula(loop.condition, preStepBase)
+            val stepStart = preStepBase.copy(
+                pathConditions = invariantOuterConditions + listOfNotNull(invAssume, condAssume)
+            )
+            val postStepStates = execStatements(bodyStmts.drop(1), listOf(stepStart))
+            val stepObligations = mutableListOf<LoopStepObligation>()
+            for (stepSt in postStepStates) {
+                if (stepSt.terminated) continue
+                val stepGoal = extractZeroArgPredicateFormula(invCall, stepSt) ?: continue
+                stepObligations += LoopStepObligation(stepSt.pathConditions, stepGoal)
+            }
+
+            val holder = MutableStateHolder(state)
+            val loopEv = LoopInvariantEvent(
+                entryGoal = entryGoal,
+                stepObligations = stepObligations,
+                element = IrLevelElement(invCall, file)
+            )
+            for (cfg in activeRules) {
+                val rRule = cfg.rule as SymbolicRule
+                val ctx = makeContext(cfg, holder)
+                rRule.loopInvariantHandlers.forEach { it(ctx, loopEv) }
+            }
+
+            val postEnv = LinkedHashMap(state.env)
+            for (decl in assignedDecls) {
+                postEnv[decl] = SymVar("${decl.name.asString()}_post_${opaqueCounter++}")
+            }
+            val postBase = state.copy(env = postEnv)
+            val postInv = extractZeroArgPredicateFormula(invCall, postBase)
+            val postCond = evalFormula(loop.condition, postBase)?.let { FNot(it) }
+            return listOf(
+                postBase.copy(
+                    pathConditions = invariantOuterConditions + listOfNotNull(postInv, postCond)
+                )
+            )
+        }
+
+        private fun collectAssignedDecls(root: IrElement?): Set<IrValueDeclaration> {
+            if (root == null) return emptySet()
+            val out = linkedSetOf<IrValueDeclaration>()
+            root.accept(
+                object : org.jetbrains.kotlin.ir.visitors.IrVisitorVoid() {
+                    override fun visitElement(element: IrElement) {
+                        element.acceptChildren(this, null)
+                    }
+
+                    override fun visitSetValue(expression: IrSetValue) {
+                        out += expression.symbol.owner
+                        super.visitSetValue(expression)
+                    }
+                },
+                null
+            )
+            return out
         }
 
         fun evalExpr(expr: IrExpression, state: SymState): List<Pair<SymState, SymExpr>> {
@@ -278,6 +377,16 @@ class SymbolicAnalyzer(
                 return listOf(state to freshOpaque("unit"))
             }
 
+            if (fq == LEVEL_ENSURES_FQ && args.isNotEmpty()) {
+                return handleEnsuresCall(call, args, state)
+            }
+
+            if (fq == LEVEL_INVARIANT_FQ && args.isNotEmpty()) {
+                val cond = extractZeroArgPredicateFormula(call, state)
+                val next = if (cond != null) state.copy(pathConditions = state.pathConditions + cond) else state
+                return listOf(next to freshOpaque("unit"))
+            }
+
             if (args.size == 1 && name == "unaryMinus") {
                 return evalExpr(args[0], state).map { (st, a) -> st to SymNeg(a) }
             }
@@ -313,7 +422,32 @@ class SymbolicAnalyzer(
                         NumericOpKind.SUB -> SymSub(l, r)
                         NumericOpKind.MUL -> SymMul(l, r)
                         NumericOpKind.DIV -> SymDiv(l, r)
-                        NumericOpKind.REM -> SymMod(l, r)
+                        NumericOpKind.REM -> {
+                            val divisorPositive = SmtSolver.prove(
+                                holder.state.pathConditions,
+                                r gt 0L,
+                                paramNames
+                            ) is ProofResult.Proved
+                            if (divisorPositive) {
+                                val remVar = freshOpaque("rem")
+                                val dividendNonNeg = SmtSolver.prove(
+                                    holder.state.pathConditions,
+                                    l ge 0L,
+                                    paramNames
+                                ) is ProofResult.Proved
+                                val bounds = if (dividendNonNeg) {
+                                    listOf(remVar ge 0L, remVar lt r)
+                                } else {
+                                    listOf(remVar gt -r, remVar lt r)
+                                }
+                                holder.state = holder.state.copy(
+                                    pathConditions = holder.state.pathConditions + bounds
+                                )
+                                remVar
+                            } else {
+                                SymMod(l, r)
+                            }
+                        }
                         null -> freshOpaque(name)
                     }
                     holder.state to resExpr
@@ -420,6 +554,9 @@ class SymbolicAnalyzer(
             val name = callee.name.asString()
             val args = expr.arguments.filterNotNull()
 
+            if (fq == LEVEL_FORALL_FQ && args.size == 2) {
+                return extractForAllFormula(args[0], args[1], state)
+            }
             if (args.size == 1 && name == "not") {
                 return evalFormula(args[0], state)?.let { FNot(it) }
             }
@@ -473,6 +610,151 @@ class SymbolicAnalyzer(
         private fun IrType.isIntegerType(): Boolean =
             isInt() || isLong() || isShort() || isByte()
 
+        private fun handleEnsuresCall(
+            call: IrCall,
+            args: List<IrExpression>,
+            state: SymState
+        ): List<Pair<SymState, SymExpr>> {
+            if (args.size == 1) {
+                val cond = extractZeroArgPredicateFormula(call, state)
+                if (cond != null) {
+                    val holder = MutableStateHolder(state)
+                    val ev = PostconditionEvent(cond, IrLevelElement(call, file))
+                    for (cfg in activeRules) {
+                        val rRule = cfg.rule as SymbolicRule
+                        val ctx = makeContext(cfg, holder)
+                        rRule.postconditionHandlers.forEach { it(ctx, ev) }
+                    }
+                    return listOf(
+                        holder.state.copy(pathConditions = holder.state.pathConditions + cond) to freshOpaque("unit")
+                    )
+                }
+                return listOf(state to freshOpaque("unit"))
+            }
+
+            if (args.size >= 2) {
+                val lambda = args[1] as? IrFunctionExpression
+                return evalExpr(args[0], state).map { (st, valueExpr) ->
+                    val cond = if (lambda != null) {
+                        extractOneArgLambdaFormula(lambda, valueExpr, st)
+                    } else {
+                        null
+                    }
+                    if (cond != null) {
+                        val holder = MutableStateHolder(st)
+                        val ev = PostconditionEvent(cond, IrLevelElement(call, file))
+                        for (cfg in activeRules) {
+                            val rRule = cfg.rule as SymbolicRule
+                            val ctx = makeContext(cfg, holder)
+                            rRule.postconditionHandlers.forEach { it(ctx, ev) }
+                        }
+                        holder.state.copy(pathConditions = holder.state.pathConditions + cond) to valueExpr
+                    } else {
+                        st to valueExpr
+                    }
+                }
+            }
+            return listOf(state to freshOpaque("unit"))
+        }
+
+        private fun extractZeroArgPredicateFormula(call: IrCall, state: SymState): Formula? {
+            val lambda = call.arguments.firstOrNull { it is IrFunctionExpression } as? IrFunctionExpression
+                ?: return null
+            return extractLambdaReturnFormula(lambda, state)
+        }
+
+        private fun extractOneArgLambdaFormula(
+            lambda: IrFunctionExpression,
+            argValue: SymExpr,
+            state: SymState
+        ): Formula? {
+            val param = lambda.function.parameters.firstOrNull {
+                it.kind == IrParameterKind.Regular
+            } ?: return extractLambdaReturnFormula(lambda, state)
+            val childState = state.copy(env = state.env + (param to argValue))
+            return extractLambdaReturnFormula(lambda, childState)
+        }
+
+        private fun extractLambdaReturnFormula(lambda: IrFunctionExpression, state: SymState): Formula? {
+            val body = lambda.function.body
+            val retExpr = when (body) {
+                is IrExpressionBody -> body.expression
+                is IrBlockBody -> (body.statements.singleOrNull() as? IrReturn)?.value
+                else -> null
+            } ?: return null
+            return evalFormula(retExpr, state)
+        }
+
+        private fun extractForAllFormula(
+            rangeExpr: IrExpression,
+            lambdaExpr: IrExpression,
+            state: SymState
+        ): Formula? {
+            val lambda = lambdaExpr as? IrFunctionExpression ?: return null
+            val param = lambda.function.parameters.firstOrNull {
+                it.kind == IrParameterKind.Regular
+            } ?: return null
+            val (lo, hi) = extractIntRangeBounds(rangeExpr, state) ?: return null
+            val varName = "${param.name.asString()}_q_${opaqueCounter++}"
+            val childState = state.copy(env = state.env + (param to SymVar(varName)))
+            val bodyFormula = extractLambdaReturnFormula(lambda, childState) ?: return null
+            return FForAll(varName, lo, hi, bodyFormula)
+        }
+
+        private fun extractIntRangeBounds(rangeExpr: IrExpression, state: SymState): Pair<SymExpr, SymExpr>? {
+            val call = rangeExpr as? IrCall ?: return null
+            val fq = call.symbol.owner.fqNameWhenAvailable?.asString() ?: ""
+            val args = call.arguments.filterNotNull()
+            if (args.size != 2) return null
+            val lo = evalExpr(args[0], state).singleOrNull()?.second ?: return null
+            val hi = evalExpr(args[1], state).singleOrNull()?.second ?: return null
+            return when (fq) {
+                "kotlin.ranges.until" -> {
+                    val loVal = lo.evaluate(emptyMap())?.let(::SymConst) ?: lo
+                    val hiVal = hi.evaluate(emptyMap())?.let(::SymConst) ?: hi
+                    loVal to hiVal
+                }
+                "kotlin.Int.rangeTo", "kotlin.Long.rangeTo" -> {
+                    val loVal = lo.evaluate(emptyMap())?.let(::SymConst) ?: lo
+                    val hiVal = hi.evaluate(emptyMap())?.let { SymConst(it + 1L) } ?: (hi + 1L)
+                    loVal to hiVal
+                }
+                else -> null
+            }
+        }
+
+        private fun collectFormulaVarNames(f: Formula, out: MutableSet<String>) {
+            when (f) {
+                is FTrue, is FFalse -> Unit
+                is FNot -> collectFormulaVarNames(f.inner, out)
+                is FAnd -> { collectFormulaVarNames(f.left, out); collectFormulaVarNames(f.right, out) }
+                is FOr -> { collectFormulaVarNames(f.left, out); collectFormulaVarNames(f.right, out) }
+                is FImplies -> { collectFormulaVarNames(f.premise, out); collectFormulaVarNames(f.conclusion, out) }
+                is FCmp -> { collectExprVarNames(f.left, out); collectExprVarNames(f.right, out) }
+                is FForAll -> {
+                    collectExprVarNames(f.lower, out)
+                    collectExprVarNames(f.upperExclusive, out)
+                    val inner = linkedSetOf<String>()
+                    collectFormulaVarNames(f.body, inner)
+                    inner.remove(f.variable)
+                    out.addAll(inner)
+                }
+            }
+        }
+
+        private fun collectExprVarNames(e: SymExpr, out: MutableSet<String>) {
+            when (e) {
+                is SymConst -> Unit
+                is SymVar -> out.add(e.name)
+                is SymNeg -> collectExprVarNames(e.inner, out)
+                is SymAdd -> { collectExprVarNames(e.left, out); collectExprVarNames(e.right, out) }
+                is SymSub -> { collectExprVarNames(e.left, out); collectExprVarNames(e.right, out) }
+                is SymMul -> { collectExprVarNames(e.left, out); collectExprVarNames(e.right, out) }
+                is SymDiv -> { collectExprVarNames(e.left, out); collectExprVarNames(e.right, out) }
+                is SymMod -> { collectExprVarNames(e.left, out); collectExprVarNames(e.right, out) }
+            }
+        }
+
         private fun extractStdlibCalleeContracts(fn: IrFunction): Pair<List<Formula>, List<Formula>>? {
             if (fn == currentFn) return null
             val block = fn.body as? IrBlockBody ?: return null
@@ -495,6 +777,18 @@ class SymbolicAnalyzer(
             val enss = mutableListOf<Formula>()
             val stmts = block.statements
             val retStmt = stmts.lastOrNull() as? IrReturn
+            val retCall = retStmt?.value as? IrCall
+            if (retCall != null && retCall.symbol.owner.fqNameWhenAvailable?.asString() == LEVEL_ENSURES_FQ) {
+                val args = retCall.arguments.filterNotNull()
+                if (args.size >= 2) {
+                    val lambda = args[1] as? IrFunctionExpression
+                    if (lambda != null) {
+                        extractOneArgLambdaFormula(lambda, SymVar("result"), helperState)?.let { enss += it }
+                    }
+                } else if (args.size == 1) {
+                    extractZeroArgPredicateFormula(retCall, helperState)?.let { enss += it }
+                }
+            }
             val retVarDecl = (retStmt?.value as? IrGetValue)?.symbol?.owner
             if (retVarDecl != null) {
                 val checkEnv = LinkedHashMap(paramEnv)

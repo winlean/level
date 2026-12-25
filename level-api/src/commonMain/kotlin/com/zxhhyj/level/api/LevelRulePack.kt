@@ -18,11 +18,21 @@ class FlowRule internal constructor(
 class SymbolicRule internal constructor(
     override val ref: RuleRef,
     val predicates: List<(FunctionView) -> Boolean>,
+    val solverMode: SolverMode,
     val numericHandlers: List<SymbolicContext.(NumericOpEvent) -> Unit>,
     val divOrRemHandlers: List<SymbolicContext.(NumericOpEvent) -> Unit>,
     val checkHandlers: List<SymbolicContext.(StdlibCheckEvent) -> Unit>,
     val calleePreconditionHandlers: List<SymbolicContext.(CalleePreconditionEvent) -> Unit>,
+    val loopInvariantHandlers: List<SymbolicContext.(LoopInvariantEvent) -> Unit>,
+    val postconditionHandlers: List<SymbolicContext.(PostconditionEvent) -> Unit>,
     val callHandlers: List<Pair<CallableRef, SymbolicContext.(SymbolicCallEvent) -> Unit>>
+) : LevelRule
+
+class TheoremRule internal constructor(
+    override val ref: RuleRef,
+    val targets: List<CallableRef>,
+    val goal: CicTerm,
+    val proofSteps: List<TacticStep>
 ) : LevelRule
 
 /**
@@ -52,8 +62,8 @@ open class LevelRuleSetProvider(
 abstract class LevelRulePack : LevelRuleProvider {
     private val declaredRules = mutableListOf<LevelRule>()
 
-    private fun packClassName(): String = this::class.java.name
-    private fun packPrefix(): String = this::class.qualifiedName ?: this::class.java.name
+    private fun packClassName(): String = platformClassName(this)
+    private fun packPrefix(): String = platformClassPrefix(this)
 
     protected fun flowRule(
         defaultSeverity: Severity = Severity.ERROR,
@@ -67,6 +77,13 @@ abstract class LevelRulePack : LevelRuleProvider {
         block: SymbolicRuleBuilder.() -> Unit
     ): RuleDelegate = RuleDelegate(defaultSeverity) { id, packCls, sev ->
         SymbolicRuleBuilder(id, sev).apply(block).build(packCls)
+    }
+
+    protected fun theorem(
+        defaultSeverity: Severity = Severity.ERROR,
+        block: TheoremRuleBuilder.() -> Unit
+    ): RuleDelegate = RuleDelegate(defaultSeverity) { id, packCls, sev ->
+        TheoremRuleBuilder(id, sev).apply(block).build(packCls)
     }
 
     override fun rules(): List<LevelRule> = declaredRules.toList()

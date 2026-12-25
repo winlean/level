@@ -14,11 +14,12 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":level-api"))
     implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotlin.test)
 }
 
-val apiJar = project(":level-api").tasks.named<Jar>("jar")
+val apiJar = project(":level-api").tasks.named<Jar>("jvmJar")
 val coreJar = project(":level-core").tasks.named<Jar>("jar")
 val rulesJar = project(":level-rules-sample").tasks.named<Jar>("jar")
 val coroutinesRuntime = configurations.named("compileClasspath")
@@ -42,6 +43,9 @@ tasks.withType<KotlinCompile>().configureEach {
             "-P", "plugin:com.zxhhyj.level:rule=com.zxhhyj.level.samples.SafetyRules.requireAndCheck:ERROR",
             "-P", "plugin:com.zxhhyj.level:rule=com.zxhhyj.level.samples.SafetyRules.noDivByZero:ERROR",
             "-P", "plugin:com.zxhhyj.level:rule=com.zxhhyj.level.samples.BusinessFlowRules.ticketNeedsEntitlement:ERROR",
+            "-P", "plugin:com.zxhhyj.level:rule=com.zxhhyj.level.samples.FormalContractRules.loopAndPostcondition:ERROR",
+            "-P", "plugin:com.zxhhyj.level:rule=com.zxhhyj.level.samples.FormalTheoremRules.natAddZeroRight:ERROR",
+            "-P", "plugin:com.zxhhyj.level:rule=com.zxhhyj.level.samples.FormalTheoremRules.natAddComm:ERROR",
         )
     }
 }
