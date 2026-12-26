@@ -1,0 +1,72 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../level-api/0.1.0-SNAPSHOT/level-api-0.1.0-SNAPSHOT.module",
+    "group": "com.zxhhyj",
+    "module": "level-api",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "mingwX64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "mingw_x64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-mingwX64Main-0.1.0-SNAPSHOT.klib",
+          "url": "level-api-mingwx64-0.1.0-SNAPSHOT.klib",
+          "size": 123767,
+          "sha512": "0060c4a46d1373278b002de209b7836e057dd60eeaad6a7a8945c54d2ae501d235c7d322dbc4e0a4a99cc833f3b00bc8370a08804291e6b886e6dd1c9f98964d",
+          "sha256": "a435b4c2b845aaa94608a7828cdf3f74291098fbb0c1ea9cea418834cb938a7e",
+          "sha1": "c45d3ffde87f88ddd61e65047fd6f5a1d6cac87c",
+          "md5": "5b3fe3eb0b831b5fb96c49483671b029"
+        }
+      ]
+    },
+    {
+      "name": "mingwX64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "mingw_x64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "files": [
+        {
+          "name": "level-api-mingwx64-0.1.0-SNAPSHOT-sources.jar",
+          "url": "level-api-mingwx64-0.1.0-SNAPSHOT-sources.jar",
+          "size": 13698,
+          "sha512": "8ad550a0e440dba573f8c9151412de93f3d263ba82253768502028e7fc429b0f290dfff6230dd07c2e3a2fa3893431e0b751bc1745c5a3f5619372427a90a955",
+          "sha256": "483672959f5445236fdc4622c0c6013d7fbfb9fd3f33b483945e61f5717f209e",
+          "sha1": "61eeba28af4393475e70ddb7aa005c53562594cf",
+          "md5": "c2f347680fdff2addba6eb45340b3171"
+        }
+      ]
+    }
+  ]
+}

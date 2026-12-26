@@ -1,0 +1,96 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.zxhhyj",
+    "module": "level-rule-no-div-by-zero",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-rule-no-div-by-zero-0.1.0-SNAPSHOT.jar",
+          "url": "level-rule-no-div-by-zero-0.1.0-SNAPSHOT.jar",
+          "size": 4267,
+          "sha512": "65ebcbdef17ab9c90563e590cc8a933710461de3af295d4c0594c7b1e58b17f3a50dff34627306f753a59988c534406b628f258c9a1e84ed4b1708ebaf5144ee",
+          "sha256": "dce39f260d91ef6001429c3a138c8b4fcce7139e552eece0b2ba818f4c268c99",
+          "sha1": "8817e843c2b0c91d1e7731294cd6652e1d588795",
+          "md5": "965d359211e7c210f7ac2ca043cc2645"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-rule-no-div-by-zero-0.1.0-SNAPSHOT.jar",
+          "url": "level-rule-no-div-by-zero-0.1.0-SNAPSHOT.jar",
+          "size": 4267,
+          "sha512": "65ebcbdef17ab9c90563e590cc8a933710461de3af295d4c0594c7b1e58b17f3a50dff34627306f753a59988c534406b628f258c9a1e84ed4b1708ebaf5144ee",
+          "sha256": "dce39f260d91ef6001429c3a138c8b4fcce7139e552eece0b2ba818f4c268c99",
+          "sha1": "8817e843c2b0c91d1e7731294cd6652e1d588795",
+          "md5": "965d359211e7c210f7ac2ca043cc2645"
+        }
+      ]
+    }
+  ]
+}

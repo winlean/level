@@ -1,0 +1,116 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../level-api/0.1.0-SNAPSHOT/level-api-0.1.0-SNAPSHOT.module",
+    "group": "com.zxhhyj",
+    "module": "level-api",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "jsApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.21"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-js-0.1.0-SNAPSHOT.klib",
+          "url": "level-api-js-0.1.0-SNAPSHOT.klib",
+          "size": 122340,
+          "sha512": "62e2b7243eb8218e2a840545fdaee0667af1782418f02d5d542cc0fbbdfe84d6691b725ee1dc1d84fbd29e85f1c8e814084087339fc1fc2f09447519dcb1a905",
+          "sha256": "0ac03df331358c239f38b4d6f404579fd8f8fd238e8d250318a564d8a2ad1cee",
+          "sha1": "e9b46c487ee6596df423eb25e3d653bea37fe00a",
+          "md5": "4f1f99e37fe2e0f085254aa32b6f6bb5"
+        }
+      ]
+    },
+    {
+      "name": "jsRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-dom-api-compat",
+          "version": {
+            "requires": "2.4.21"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-js-0.1.0-SNAPSHOT.klib",
+          "url": "level-api-js-0.1.0-SNAPSHOT.klib",
+          "size": 122340,
+          "sha512": "62e2b7243eb8218e2a840545fdaee0667af1782418f02d5d542cc0fbbdfe84d6691b725ee1dc1d84fbd29e85f1c8e814084087339fc1fc2f09447519dcb1a905",
+          "sha256": "0ac03df331358c239f38b4d6f404579fd8f8fd238e8d250318a564d8a2ad1cee",
+          "sha1": "e9b46c487ee6596df423eb25e3d653bea37fe00a",
+          "md5": "4f1f99e37fe2e0f085254aa32b6f6bb5"
+        }
+      ]
+    },
+    {
+      "name": "jsSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "files": [
+        {
+          "name": "level-api-js-0.1.0-SNAPSHOT-sources.jar",
+          "url": "level-api-js-0.1.0-SNAPSHOT-sources.jar",
+          "size": 13698,
+          "sha512": "8ad550a0e440dba573f8c9151412de93f3d263ba82253768502028e7fc429b0f290dfff6230dd07c2e3a2fa3893431e0b751bc1745c5a3f5619372427a90a955",
+          "sha256": "483672959f5445236fdc4622c0c6013d7fbfb9fd3f33b483945e61f5717f209e",
+          "sha1": "61eeba28af4393475e70ddb7aa005c53562594cf",
+          "md5": "c2f347680fdff2addba6eb45340b3171"
+        }
+      ]
+    }
+  ]
+}

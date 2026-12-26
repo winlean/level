@@ -1,0 +1,96 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.zxhhyj",
+    "module": "level-rule-contracts",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-rule-contracts-0.1.0-SNAPSHOT.jar",
+          "url": "level-rule-contracts-0.1.0-SNAPSHOT.jar",
+          "size": 4705,
+          "sha512": "c62d8ee066c94eaabcba24fe861cc591429621bd32a1af90a6d91bdcf099ef650b006d1e4a0bf7c7953cf40b9d794f27c8be073afed4c322efcbb66e981d27ea",
+          "sha256": "020e16b59cd130c6b9bcc4f5cf656324a1771195c733bd1b03ca63fee4609fd5",
+          "sha1": "4874c5e108aaf53027b17c9affa34d2a5f1bf907",
+          "md5": "1de2d18f140b67873181297c281a4a66"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-rule-contracts-0.1.0-SNAPSHOT.jar",
+          "url": "level-rule-contracts-0.1.0-SNAPSHOT.jar",
+          "size": 4705,
+          "sha512": "c62d8ee066c94eaabcba24fe861cc591429621bd32a1af90a6d91bdcf099ef650b006d1e4a0bf7c7953cf40b9d794f27c8be073afed4c322efcbb66e981d27ea",
+          "sha256": "020e16b59cd130c6b9bcc4f5cf656324a1771195c733bd1b03ca63fee4609fd5",
+          "sha1": "4874c5e108aaf53027b17c9affa34d2a5f1bf907",
+          "md5": "1de2d18f140b67873181297c281a4a66"
+        }
+      ]
+    }
+  ]
+}

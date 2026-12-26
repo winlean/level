@@ -1,0 +1,102 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../level-api/0.1.0-SNAPSHOT/level-api-0.1.0-SNAPSHOT.module",
+    "group": "com.zxhhyj",
+    "module": "level-api",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "wasmJsApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-wasm-js-0.1.0-SNAPSHOT.klib",
+          "url": "level-api-wasm-js-0.1.0-SNAPSHOT.klib",
+          "size": 122377,
+          "sha512": "2d29b1d4b400669ded8eecb05b085d84ff5f40fb0e66e0b581570f6b6dac3364aed7c2b3223bca48c08b3f005ce37aa7c2a8b243a8c6ffc9d509375517219bd5",
+          "sha256": "73d579a82150ec81ba67d77ba9eb188656d50d78423935587e9ec07cfa5defd3",
+          "sha1": "0a1ad4cc092bb7db5618f4f5cfa2a29ddd0a92f0",
+          "md5": "84806321d2749be9a6a25578ac217590"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-wasm-js-0.1.0-SNAPSHOT.klib",
+          "url": "level-api-wasm-js-0.1.0-SNAPSHOT.klib",
+          "size": 122377,
+          "sha512": "2d29b1d4b400669ded8eecb05b085d84ff5f40fb0e66e0b581570f6b6dac3364aed7c2b3223bca48c08b3f005ce37aa7c2a8b243a8c6ffc9d509375517219bd5",
+          "sha256": "73d579a82150ec81ba67d77ba9eb188656d50d78423935587e9ec07cfa5defd3",
+          "sha1": "0a1ad4cc092bb7db5618f4f5cfa2a29ddd0a92f0",
+          "md5": "84806321d2749be9a6a25578ac217590"
+        }
+      ]
+    },
+    {
+      "name": "wasmJsSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "files": [
+        {
+          "name": "level-api-wasm-js-0.1.0-SNAPSHOT-sources.jar",
+          "url": "level-api-wasm-js-0.1.0-SNAPSHOT-sources.jar",
+          "size": 13698,
+          "sha512": "8ad550a0e440dba573f8c9151412de93f3d263ba82253768502028e7fc429b0f290dfff6230dd07c2e3a2fa3893431e0b751bc1745c5a3f5619372427a90a955",
+          "sha256": "483672959f5445236fdc4622c0c6013d7fbfb9fd3f33b483945e61f5717f209e",
+          "sha1": "61eeba28af4393475e70ddb7aa005c53562594cf",
+          "md5": "c2f347680fdff2addba6eb45340b3171"
+        }
+      ]
+    }
+  ]
+}

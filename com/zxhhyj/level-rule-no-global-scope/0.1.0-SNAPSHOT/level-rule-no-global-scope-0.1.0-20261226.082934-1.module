@@ -1,0 +1,103 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.zxhhyj",
+    "module": "level-rule-no-global-scope",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-rule-no-global-scope-0.1.0-SNAPSHOT.jar",
+          "url": "level-rule-no-global-scope-0.1.0-SNAPSHOT.jar",
+          "size": 7231,
+          "sha512": "b9c25e060ac1e00c9210eddefbbebae3b86faa9457934853daf155b310d6cf53f578bf953345c818226090aad5fd5dfb7cc9b4cb07e5fb58e3599cc8b1400593",
+          "sha256": "e97777b6528326ffc6a64b442e2a54bdf055dbf74a867534abcb861103cf4543",
+          "sha1": "394d59dbc4ca4def2ec9c7bd5ac3d2930c28312b",
+          "md5": "324fac0a8102cdb7d279fb97fec8aa6d"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-rule-no-global-scope-0.1.0-SNAPSHOT.jar",
+          "url": "level-rule-no-global-scope-0.1.0-SNAPSHOT.jar",
+          "size": 7231,
+          "sha512": "b9c25e060ac1e00c9210eddefbbebae3b86faa9457934853daf155b310d6cf53f578bf953345c818226090aad5fd5dfb7cc9b4cb07e5fb58e3599cc8b1400593",
+          "sha256": "e97777b6528326ffc6a64b442e2a54bdf055dbf74a867534abcb861103cf4543",
+          "sha1": "394d59dbc4ca4def2ec9c7bd5ac3d2930c28312b",
+          "md5": "324fac0a8102cdb7d279fb97fec8aa6d"
+        }
+      ]
+    }
+  ]
+}

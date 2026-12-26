@@ -1,0 +1,103 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.zxhhyj",
+    "module": "level-rule-no-swallow-cancellation",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-rule-no-swallow-cancellation-0.1.0-SNAPSHOT.jar",
+          "url": "level-rule-no-swallow-cancellation-0.1.0-SNAPSHOT.jar",
+          "size": 9489,
+          "sha512": "e7ba7ad8da5b632602edebaa1cbd2f02bfd5d2809c07784bcfecf11b6b89a694cb7c0f3667232c17eaec272f793e063780fe6735903c5f195d6833276ba1765c",
+          "sha256": "384d958dbe14bfdc14cbc8af2c2ab447407fc9cf3a392cbeba79434636407dd2",
+          "sha1": "faf89081c54d19116b34745cf72775e380523889",
+          "md5": "21f2bf36728748c804c369a09b01f7a8"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-rule-no-swallow-cancellation-0.1.0-SNAPSHOT.jar",
+          "url": "level-rule-no-swallow-cancellation-0.1.0-SNAPSHOT.jar",
+          "size": 9489,
+          "sha512": "e7ba7ad8da5b632602edebaa1cbd2f02bfd5d2809c07784bcfecf11b6b89a694cb7c0f3667232c17eaec272f793e063780fe6735903c5f195d6833276ba1765c",
+          "sha256": "384d958dbe14bfdc14cbc8af2c2ab447407fc9cf3a392cbeba79434636407dd2",
+          "sha1": "faf89081c54d19116b34745cf72775e380523889",
+          "md5": "21f2bf36728748c804c369a09b01f7a8"
+        }
+      ]
+    }
+  ]
+}
