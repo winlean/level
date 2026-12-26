@@ -3,26 +3,26 @@
   <groupId>com.zxhhyj</groupId>
   <artifactId>level-core</artifactId>
   <versioning>
-    <lastUpdated>20261225124010</lastUpdated>
+    <lastUpdated>20261226080016</lastUpdated>
     <snapshot>
-      <timestamp>20261225.124010</timestamp>
+      <timestamp>20261226.080016</timestamp>
       <buildNumber>1</buildNumber>
     </snapshot>
     <snapshotVersions>
       <snapshotVersion>
+        <extension>module</extension>
+        <value>0.1.0-20261226.080016-1</value>
+        <updated>20261226080016</updated>
+      </snapshotVersion>
+      <snapshotVersion>
         <extension>pom</extension>
-        <value>0.1.0-20261225.124010-1</value>
-        <updated>20261225124010</updated>
+        <value>0.1.0-20261226.080016-1</value>
+        <updated>20261226080016</updated>
       </snapshotVersion>
       <snapshotVersion>
         <extension>jar</extension>
-        <value>0.1.0-20261225.124010-1</value>
-        <updated>20261225124010</updated>
-      </snapshotVersion>
-      <snapshotVersion>
-        <extension>module</extension>
-        <value>0.1.0-20261225.124010-1</value>
-        <updated>20261225124010</updated>
+        <value>0.1.0-20261226.080016-1</value>
+        <updated>20261226080016</updated>
       </snapshotVersion>
     </snapshotVersions>
   </versioning>

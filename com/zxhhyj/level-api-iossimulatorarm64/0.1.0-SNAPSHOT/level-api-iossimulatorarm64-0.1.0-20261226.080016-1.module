@@ -1,0 +1,102 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../level-api/0.1.0-SNAPSHOT/level-api-0.1.0-SNAPSHOT.module",
+    "group": "com.zxhhyj",
+    "module": "level-api",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "iosSimulatorArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-iosSimulatorArm64Main-0.1.0-SNAPSHOT.klib",
+          "url": "level-api-iossimulatorarm64-0.1.0-SNAPSHOT.klib",
+          "size": 124139,
+          "sha512": "a65179e745477d21fad8b5422e66f3e978f91e97801e5d3e6f7e7262493641395215977fb26e94f7f7be4e2a39c7c22c2e5eff85d21286c1726d5fbaf59bcf30",
+          "sha256": "83662a27398dc6a3ba51db913ce4b5fcc92116f24bb22cd5d669dee1be87f8ca",
+          "sha1": "420f682766c19ed523ec9d9777b712f8ec618c59",
+          "md5": "79c613db521b7f9d55231b09f5518247"
+        }
+      ]
+    },
+    {
+      "name": "iosSimulatorArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "files": [
+        {
+          "name": "level-api-iossimulatorarm64-0.1.0-SNAPSHOT-sources.jar",
+          "url": "level-api-iossimulatorarm64-0.1.0-SNAPSHOT-sources.jar",
+          "size": 13659,
+          "sha512": "52aa3b9b764b097c193fa2b55dd92dc0825d55585b2840a931033a3c43aa96b2932ff9b154c34b22ed23701f2b43e4f4410f20ebcfe9f66e6267a3af67fa3f64",
+          "sha256": "6387e0a3b92d3ac593336fa697a79bb82a037a2455db93b8d4dc67292a177fea",
+          "sha1": "e48e018cadbcee1838f8a4c4f5a679db0cf3f019",
+          "md5": "4b34bf193abaaa8e3e392a58d387f648"
+        }
+      ]
+    },
+    {
+      "name": "iosSimulatorArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-iossimulatorarm64-0.1.0-SNAPSHOT-metadata.jar",
+          "url": "level-api-iossimulatorarm64-0.1.0-SNAPSHOT-metadata.jar",
+          "size": 261,
+          "sha512": "1487e5a20c9e4d74f298e07c42e96a61be11b7a768c3fbc199ee138cd68e1fc2267d1cfe3f11f288acc05df755315344d052cc5f6f751f126ab4fe1caa5125ea",
+          "sha256": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3",
+          "sha1": "2ad14aed781c4a73ed4dbb421966d408a0a06686",
+          "md5": "f43436d6bec321290f6af228ad602604"
+        }
+      ]
+    }
+  ]
+}
