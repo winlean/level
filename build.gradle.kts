@@ -16,6 +16,8 @@ val publicReleaseModules = setOf(
     "level-gradle-plugin",
     "level-rule-no-swallow-cancellation",
     "level-rule-no-global-scope",
+    "level-rule-non-cancellable-cleanup",
+    "level-rule-no-catch-throwable",
     "level-rule-no-div-by-zero",
     "level-rule-require-and-check",
     "level-rule-contracts"

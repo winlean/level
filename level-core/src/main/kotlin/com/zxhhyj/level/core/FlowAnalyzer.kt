@@ -24,9 +24,13 @@ class FlowAnalyzer(
     private val pluginContext: IrPluginContext? = null
 ) {
     private val rule = configuredRule.rule as FlowRule
+    private val analyzedInlineLambdas = LinkedHashSet<IrFunction>()
+    private var finallyDepth = 0
+    private var catchDepth = 0
 
     fun analyzeFunction(fn: IrFunction, fnView: FunctionView, file: IrFile) {
         if (!fnView.hasBody) return
+        if (fn in analyzedInlineLambdas) return
         if (rule.predicates.isNotEmpty() && !rule.predicates.all { it(fnView) }) return
         if (DiagnosticHelper.isSuppressed(fn, file, rule.ref.id)) return
 
@@ -150,12 +154,24 @@ class FlowAnalyzer(
                 }
                 val afterTry = evalExpr(expr.tryResult, state.copyState(), fn, fnView, file)
                 val catchOutcomes = expr.catches.map { c ->
-                    evalExpr(c.result, state.copyState(), fn, fnView, file)
+                    catchDepth++
+                    try {
+                        evalExpr(c.result, state.copyState(), fn, fnView, file)
+                    } finally {
+                        catchDepth--
+                    }
                 }
                 var merged = mergeStates(listOf(afterTry) + catchOutcomes)
                 val fin = expr.finallyExpression
-                if (fin != null && !merged.terminated) {
-                    merged = evalExpr(fin, merged, fn, fnView, file)
+                if (fin != null) {
+                    finallyDepth++
+                    try {
+                        val finState = if (merged.terminated) state.copyState() else merged
+                        val afterFin = evalExpr(fin, finState, fn, fnView, file)
+                        if (!merged.terminated) merged = afterFin
+                    } finally {
+                        finallyDepth--
+                    }
                 }
                 merged
             }
@@ -171,6 +187,7 @@ class FlowAnalyzer(
                     if (arg != null && !cur.terminated) {
                         // Inline lambda arguments execute as part of the call flow
                         if (arg is IrFunctionExpression && expr.symbol.owner.isInline) {
+                            analyzedInlineLambdas.add(arg.function)
                             val lambdaBody = arg.function.body
                             when (lambdaBody) {
                                 is IrBlockBody -> cur = execStatements(lambdaBody.statements, cur, fn, fnView, file)
@@ -219,6 +236,11 @@ class FlowAnalyzer(
                 val receiverIrType = receiverParam?.let { p ->
                     call.arguments.getOrNull(p.indexInParameters)?.type
                 }
+                val valueArgs = callee.parameters
+                    .filter { it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.Context }
+                    .mapNotNull { p -> call.arguments.getOrNull(p.indexInParameters) }
+                val inFinallySnapshot = finallyDepth > 0
+                val inCatchSnapshot = catchDepth > 0
                 val view = object : CallView {
                     override val callableFqName: String =
                         callee.fqNameWhenAvailable?.asString() ?: callee.name.asString()
@@ -226,13 +248,33 @@ class FlowAnalyzer(
                     override val lambdaArg: LambdaArgView? = lambdaArg
                     override val element: LevelElement = IrLevelElement(call, file)
                     override val receiverType: TypeRef? = receiverIrType?.let { SymbolMatcher.toTypeRef(it) }
+                    override val inFinallyBlock: Boolean = inFinallySnapshot
+                    override val inCatchBlock: Boolean = inCatchSnapshot
 
                     override fun hasReceiverType(type: TypeRef): Boolean =
                         receiverIrType != null && SymbolMatcher.isSubtypeOf(receiverIrType, type)
+
+                    override fun hasArgType(type: TypeRef): Boolean =
+                        valueArgs.any { containsExprType(it, type) }
                 }
                 val ctx = createCallContext(state, fnView, view, file)
                 ctx.handler(view)
             }
+        }
+    }
+
+    private fun containsExprType(expr: IrExpression, target: TypeRef): Boolean {
+        if (SymbolMatcher.isSubtypeOf(expr.type, target)) return true
+        return when (expr) {
+            is IrTypeOperatorCall -> containsExprType(expr.argument, target)
+            is IrCall -> {
+                if (expr.symbol.owner.name.asString() == "plus") {
+                    expr.arguments.filterNotNull().any { containsExprType(it, target) }
+                } else {
+                    false
+                }
+            }
+            else -> false
         }
     }
 

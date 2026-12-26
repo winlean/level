@@ -92,12 +92,18 @@ interface CallView {
     val lambdaArg: LambdaArgView?
     val element: LevelElement
     val receiverType: TypeRef?
+    val inFinallyBlock: Boolean
+    val inCatchBlock: Boolean
 
     fun hasReceiverType(type: TypeRef): Boolean
+    fun hasArgType(type: TypeRef): Boolean
 }
 
 inline fun <reified T : Any> CallView.hasReceiver(): Boolean =
     hasReceiverType(TypeRef.of<T>())
+
+inline fun <reified T : Any> CallView.hasArg(): Boolean =
+    hasArgType(TypeRef.of<T>())
 
 class PathFlag<T>(
     val id: String,

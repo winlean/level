@@ -115,6 +115,8 @@ level {
 | :--- | :--- | :--- |
 | `level-rule-no-swallow-cancellation` | 禁止在 `suspend` 函数/Lambda 中用 `catch` 或 `runCatching` 吞掉 `CancellationException` | [NoSwallowCancellationRule.kt](rules/level-rule-no-swallow-cancellation/src/main/kotlin/com/zxhhyj/level/rules/coroutines/NoSwallowCancellationRule.kt) |
 | `level-rule-no-global-scope` | 禁止使用 `GlobalScope.launch` / `GlobalScope.async` | [NoGlobalScopeRule.kt](rules/level-rule-no-global-scope/src/main/kotlin/com/zxhhyj/level/rules/coroutines/NoGlobalScopeRule.kt) |
+| `level-rule-non-cancellable-cleanup` | 限制 `withContext(NonCancellable)` 仅用于 `finally` / `catch` 内的挂起清理 | [NonCancellableCleanupRule.kt](rules/level-rule-non-cancellable-cleanup/src/main/kotlin/com/zxhhyj/level/rules/coroutines/NonCancellableCleanupRule.kt) |
+| `level-rule-no-catch-throwable` | 禁止吞掉 `Throwable`（允许清理后重抛，避免吞掉 `Error`） | [NoCatchThrowableRule.kt](rules/level-rule-no-catch-throwable/src/main/kotlin/com/zxhhyj/level/rules/safety/NoCatchThrowableRule.kt) |
 | `level-rule-no-div-by-zero` | 整型除零 / 模零检查（仅在存在具体反例时报错） | [NoDivByZeroRule.kt](rules/level-rule-no-div-by-zero/src/main/kotlin/com/zxhhyj/level/rules/safety/NoDivByZeroRule.kt) |
 | `level-rule-require-and-check` | 静态校验 `check(...)` 及被调函数头部的 `require(...)` 前置条件 | [RequireAndCheckRule.kt](rules/level-rule-require-and-check/src/main/kotlin/com/zxhhyj/level/rules/safety/RequireAndCheckRule.kt) |
 | `level-rule-contracts` | 校验 `invariant { ... }` 循环不变量归纳与 `ensures { ... }` 后置条件 | [ContractsRule.kt](rules/level-rule-contracts/src/main/kotlin/com/zxhhyj/level/rules/contracts/ContractsRule.kt) |
