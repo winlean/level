@@ -31,3 +31,16 @@ include(":level-core")
 include(":level-gradle-plugin")
 include(":level-rules-sample")
 include(":sample-app")
+
+val standaloneRuleModules = listOf(
+    "level-rule-no-swallow-cancellation",
+    "level-rule-no-global-scope",
+    "level-rule-no-div-by-zero",
+    "level-rule-require-and-check",
+    "level-rule-contracts"
+)
+
+for (ruleModule in standaloneRuleModules) {
+    include(":$ruleModule")
+    project(":$ruleModule").projectDir = file("rules/$ruleModule")
+}

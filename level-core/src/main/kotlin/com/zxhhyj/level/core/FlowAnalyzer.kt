@@ -7,6 +7,7 @@ import org.jetbrains.kotlin.ir.IrElement
 import org.jetbrains.kotlin.ir.IrStatement
 import org.jetbrains.kotlin.ir.declarations.IrFile
 import org.jetbrains.kotlin.ir.declarations.IrFunction
+import org.jetbrains.kotlin.ir.declarations.IrParameterKind
 import org.jetbrains.kotlin.ir.declarations.IrSimpleFunction
 import org.jetbrains.kotlin.ir.declarations.IrValueDeclaration
 import org.jetbrains.kotlin.ir.declarations.IrVariable
@@ -210,12 +211,25 @@ class FlowAnalyzer(
                             element = IrLevelElement(fnExpr, file)
                         )
                     }
-                val view = CallView(
-                    callableFqName = callee.fqNameWhenAvailable?.asString() ?: callee.name.asString(),
-                    name = callee.name.asString(),
-                    lambdaArg = lambdaArg,
-                    element = IrLevelElement(call, file)
-                )
+                val receiverParam = callee.parameters.firstOrNull {
+                    it.kind == IrParameterKind.ExtensionReceiver
+                } ?: callee.parameters.firstOrNull {
+                    it.kind == IrParameterKind.DispatchReceiver
+                }
+                val receiverIrType = receiverParam?.let { p ->
+                    call.arguments.getOrNull(p.indexInParameters)?.type
+                }
+                val view = object : CallView {
+                    override val callableFqName: String =
+                        callee.fqNameWhenAvailable?.asString() ?: callee.name.asString()
+                    override val name: String = callee.name.asString()
+                    override val lambdaArg: LambdaArgView? = lambdaArg
+                    override val element: LevelElement = IrLevelElement(call, file)
+                    override val receiverType: TypeRef? = receiverIrType?.let { SymbolMatcher.toTypeRef(it) }
+
+                    override fun hasReceiverType(type: TypeRef): Boolean =
+                        receiverIrType != null && SymbolMatcher.isSubtypeOf(receiverIrType, type)
+                }
                 val ctx = createCallContext(state, fnView, view, file)
                 ctx.handler(view)
             }

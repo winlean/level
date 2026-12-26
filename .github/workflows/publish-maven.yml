@@ -58,7 +58,12 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
         working-directory: src
         run: |
-          ./gradlew :level-api:jvmTest :level-core:test :level-rules-sample:test :sample-app:check
+          ./gradlew :level-api:jvmTest :level-core:test :level-rules-sample:test :sample-app:check \
+            :level-rule-no-swallow-cancellation:test \
+            :level-rule-no-global-scope:test \
+            :level-rule-no-div-by-zero:test \
+            :level-rule-require-and-check:test \
+            :level-rule-contracts:test
           ./gradlew :level-gradle-plugin:test --tests "*Gradle plugin applies level kernel*"
 
       - name: Checkout or initialize maven-repo branch

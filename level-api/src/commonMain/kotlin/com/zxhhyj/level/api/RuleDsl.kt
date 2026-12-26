@@ -86,12 +86,18 @@ data class LambdaArgView(
     val element: LevelElement
 )
 
-data class CallView(
-    val callableFqName: String,
-    val name: String,
-    val lambdaArg: LambdaArgView?,
+interface CallView {
+    val callableFqName: String
+    val name: String
+    val lambdaArg: LambdaArgView?
     val element: LevelElement
-)
+    val receiverType: TypeRef?
+
+    fun hasReceiverType(type: TypeRef): Boolean
+}
+
+inline fun <reified T : Any> CallView.hasReceiver(): Boolean =
+    hasReceiverType(TypeRef.of<T>())
 
 class PathFlag<T>(
     val id: String,

@@ -2,7 +2,7 @@
 
 **Level** 是一个可扩展的 Kotlin K2 编译期能力内核（`com.zxhhyj:level-*`）：内核只提供控制流、符号执行、SMT 数学证明与符号匹配能力，不包含硬编码规则；所有规则通过外部无字符串 DSL 扩展包编写并挂载。
 
-仓库地址：https://github.com/WY7XY/level
+仓库地址：https://github.com/winlean/level
 
 ## 模块
 
@@ -10,6 +10,13 @@
 - `level-api`（KMP 全平台）：契约原语（`invariant`、`ensures`、`forAll`）与规则/定理编写强类型 DSL（`LevelRulePack`、`flowRule`、`symbolicRule`、`theorem`、`CallableRef`、`TypeRef`）
 - `level-core`（JVM 编译器插件）：K2 IR 分析与证明内核（`LevelCompilerPluginRegistrar`、`FlowAnalyzer`、`SymbolicAnalyzer`、`SmtSolver`、`CicKernel`、`TacticEngine`），支持 JVM / Android / JS / Wasm / Native 全平台编译目标
 - `level-gradle-plugin`（Gradle 插件）：提供 `id("com.zxhhyj.level")`、`levelRule(...)` 与 `level { ... }` DSL，自动接入 JVM 与 KMP 所有编译目标
+
+独立可选通用规则包（每条规则独立一个制品，需显式通过 `levelRule(...)` 引入，内核不捆绑分发）：
+- `com.zxhhyj:level-rule-no-swallow-cancellation`：禁止在 `suspend` 函数/lambda 中用 `catch` 或 `runCatching` 吞掉 `CancellationException`
+- `com.zxhhyj:level-rule-no-global-scope`：禁止使用 `GlobalScope.launch` / `GlobalScope.async`
+- `com.zxhhyj:level-rule-no-div-by-zero`：整型除零/模零检查（默认仅报告存在具体反例的错误）
+- `com.zxhhyj:level-rule-require-and-check`：校验 `check(...)` 及被调函数头部的 `require(...)` 前置条件
+- `com.zxhhyj:level-rule-contracts`：校验 `invariant { ... }` 循环不变量与 `ensures { ... }` 后置条件
 
 本地示例与测试（不对外发布）：
 - `level-rules-sample`：外部规则与定理扩展写法示例
@@ -83,7 +90,7 @@ object CoroutineRules : LevelRulePack() {
 非正式版本（如 `0.1.0-SNAPSHOT`、`0.1.0-alpha.1`）通过 GitHub Actions 发布到本仓库的 `maven-repo` 分支，配合 GitHub Pages 提供免登录公开 Maven 源：
 
 - GitHub 仓库开启方式：`Settings -> Pages -> Deploy from a branch`，分支选择 `maven-repo`（目录 `/`）。
-- 仓库地址：`https://wy7xy.github.io/level`
+- 仓库地址：`https://winlean.github.io/level`
 
 ### 消费端配置
 
@@ -91,7 +98,7 @@ object CoroutineRules : LevelRulePack() {
 // settings.gradle.kts
 pluginManagement {
     repositories {
-        maven("https://wy7xy.github.io/level")
+        maven("https://winlean.github.io/level")
         gradlePluginPortal()
         mavenCentral()
     }
@@ -99,7 +106,7 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
-        maven("https://wy7xy.github.io/level")
+        maven("https://winlean.github.io/level")
         mavenCentral()
     }
 }
@@ -113,8 +120,11 @@ plugins {
 }
 
 dependencies {
-    // 挂载你自己的规则包
-    levelRule(project(":my-rules"))
+    // 按需单独引入通用规则包，或挂载自定义规则模块
+    levelRule("com.zxhhyj:level-rule-no-swallow-cancellation:0.1.0-SNAPSHOT")
+    levelRule("com.zxhhyj:level-rule-no-global-scope:0.1.0-SNAPSHOT")
+    levelRule("com.zxhhyj:level-rule-no-div-by-zero:0.1.0-SNAPSHOT")
+    levelRule("com.zxhhyj:level-rule-require-and-check:0.1.0-SNAPSHOT")
 }
 ```
 

@@ -10,7 +10,16 @@ allprojects {
     version = providers.gradleProperty("releaseVersion").orNull ?: "0.1.0-SNAPSHOT"
 }
 
-val publicReleaseModules = setOf("level-api", "level-core", "level-gradle-plugin")
+val publicReleaseModules = setOf(
+    "level-api",
+    "level-core",
+    "level-gradle-plugin",
+    "level-rule-no-swallow-cancellation",
+    "level-rule-no-global-scope",
+    "level-rule-no-div-by-zero",
+    "level-rule-require-and-check",
+    "level-rule-contracts"
+)
 
 subprojects {
     plugins.withId("maven-publish") {
