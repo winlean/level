@@ -83,4 +83,35 @@ class LevelCoreKernelTest {
         )
         assertEquals(mapOf("x" to 0L, "y" to -5L), parsed)
     }
+
+    @Test
+    fun `SmtSolver COI slicing and lazy DPLL(T) handle 50 independent disjunctive branches without blowup`() {
+        val assumptions = (1..50).map { i ->
+            val c = SymVar("c_$i")
+            val x = SymVar("x_$i")
+            ((c gt 0L) and (x eq 1L)) or ((c le 0L) and (x eq 2L))
+        }
+        val y = SymVar("y")
+        val targetBranch = ((SymVar("k") gt 0L) and (y eq SymVar("k"))) or ((SymVar("k") le 0L) and (y eq 1L))
+
+        val proved = SmtSolver.prove(
+            assumptions = assumptions + targetBranch,
+            goal = y neq 0L,
+            inputParams = setOf("k", "y")
+        )
+        assertIs<ProofResult.Proved>(proved)
+    }
+
+    @Test
+    fun `SmtSolver COI slicing isolates unrelated opaque assumptions from concrete counterexamples`() {
+        val opaque = SymVar("call_size_0", isOpaque = true)
+        val parts = SymVar("parts")
+        val disproved = SmtSolver.prove(
+            assumptions = listOf(opaque ge 0L),
+            goal = parts neq 0L,
+            inputParams = setOf("parts")
+        )
+        val ce = assertIs<ProofResult.Disproved>(disproved)
+        assertEquals(0L, ce.counterexample["parts"])
+    }
 }

@@ -70,6 +70,7 @@ private data class LinearLeq(
 object SmtSolver {
 
     private const val MAX_CONST_FORALL_UNROLL = 16L
+    private const val MAX_SOLVER_NODES = 2048
 
     fun prove(
         assumptions: List<Formula>,
@@ -89,63 +90,296 @@ object SmtSolver {
         goal: Formula,
         inputParams: Set<String>
     ): ProofResult {
-        val assumptionFormula = conjoin(assumptions)
-        val negatedQuery = FAnd(assumptionFormula, FNot(goal))
-        val smtLib2 = buildSmtLib2(assumptions, goal)
+        val assumptionConjuncts = mutableListOf<Formula>()
+        for (a in assumptions) flattenConjunction(a, assumptionConjuncts)
+        if (assumptionConjuncts.any { it is FFalse }) {
+            return ProofResult.Proved(buildSmtLib2(assumptions, goal))
+        }
 
-        if (containsUnexpandedQuantifier(negatedQuery)) {
+        val goalNeg = FNot(goal)
+        val (goalAssumptions, otherComponents) = partitionByConeOfInfluence(assumptionConjuncts, goalNeg)
+        val smtLib2 = buildSmtLib2(goalAssumptions, goal)
+
+        val goalFormulas = goalAssumptions + goalNeg
+        if (goalFormulas.any { containsUnexpandedQuantifier(it) }) {
             return ProofResult.Unknown("Formula contains symbolic universal quantifier", smtLib2)
         }
 
-        val nnf = toNnf(negatedQuery)
-        val branches = toDnfBranches(nnf, maxBranches = 256)
-            ?: return ProofResult.Unknown("Formula branching exceeded threshold", smtLib2)
-
-        var sawOpaqueSat = false
-        for (branch in branches) {
-            val linearizeResult = linearizeConjuncts(branch)
-            val system = linearizeResult.constraints + linearizeResult.axioms
-
-            when (val check = checkIntegerSat(system, linearizeResult.vars, depth = 0)) {
-                is SatOutcome.Unsat -> Unit
-                is SatOutcome.Unknown -> return ProofResult.Unknown(check.reason, smtLib2)
-                is SatOutcome.Sat -> {
-                    if (linearizeResult.hasOpaque) {
-                        sawOpaqueSat = true
-                    } else {
-                        val witness = check.model
-                        val verifiedViolation = assumptions.all { it.evaluate(witness) == true } &&
-                            goal.evaluate(witness) == false
-                        if (verifiedViolation) {
-                            val filtered = witness.filterKeys { it in inputParams || it == "result" }
-                                .ifEmpty { witness }
-                            return ProofResult.Disproved(filtered, smtLib2)
-                        }
-                        sawOpaqueSat = true
+        val goalOutcome = solveComponentLazy(goalFormulas, stopOnAnySat = false)
+        when (goalOutcome) {
+            is ComponentOutcome.Unsat -> return ProofResult.Proved(smtLib2)
+            is ComponentOutcome.Unknown -> return ProofResult.Unknown(goalOutcome.reason, smtLib2)
+            is ComponentOutcome.Sat -> {
+                // Check variable-disjoint other components independently so a contradiction in
+                // unrelated assumptions still proves the goal vacuously, without any cross-product blowup.
+                val fullModel = LinkedHashMap(goalOutcome.model)
+                for (comp in otherComponents) {
+                    if (comp.any { containsUnexpandedQuantifier(it) }) continue
+                    when (val otherRes = solveComponentLazy(comp, stopOnAnySat = true)) {
+                        is ComponentOutcome.Unsat -> return ProofResult.Proved(buildSmtLib2(assumptions, goal))
+                        is ComponentOutcome.Sat -> fullModel.putAll(otherRes.model)
+                        is ComponentOutcome.Unknown -> Unit
                     }
                 }
-            }
-        }
 
-        return if (sawOpaqueSat) {
-            ProofResult.Unknown("Contains non-linear or opaque subexpressions", smtLib2)
-        } else {
-            ProofResult.Proved(smtLib2)
+                if (goalOutcome.isOpaque) {
+                    return ProofResult.Unknown("Contains non-linear or opaque subexpressions", smtLib2)
+                }
+
+                val verifiedViolation = goalAssumptions.all { it.evaluate(fullModel) == true } &&
+                    goal.evaluate(fullModel) == false
+                if (verifiedViolation) {
+                    val filtered = fullModel.filterKeys { it in inputParams || it == "result" }
+                        .ifEmpty { fullModel }
+                    return ProofResult.Disproved(filtered, smtLib2)
+                }
+                return ProofResult.Unknown("Contains non-linear or opaque subexpressions", smtLib2)
+            }
         }
     }
 
     fun isSatisfiable(formulas: List<Formula>): Boolean {
-        val conjoined = conjoin(formulas)
-        if (containsUnexpandedQuantifier(conjoined)) return true
-        val nnf = toNnf(conjoined)
-        val branches = toDnfBranches(nnf, maxBranches = 128) ?: return true
-        for (branch in branches) {
-            val lin = linearizeConjuncts(branch)
-            if (checkIntegerSat(lin.constraints + lin.axioms, lin.vars, 0) !is SatOutcome.Unsat) {
-                return true
+        val conjuncts = mutableListOf<Formula>()
+        for (f in formulas) flattenConjunction(f, conjuncts)
+        if (conjuncts.isEmpty()) return true
+        if (conjuncts.any { it is FFalse }) return false
+
+        for (comp in splitConnectedComponents(conjuncts)) {
+            if (comp.any { containsUnexpandedQuantifier(it) }) continue
+            if (solveComponentLazy(comp, stopOnAnySat = true) is ComponentOutcome.Unsat) {
+                return false
             }
         }
-        return false
+        return true
+    }
+
+    private fun flattenConjunction(f: Formula, out: MutableList<Formula>) {
+        when (f) {
+            is FTrue -> Unit
+            is FAnd -> {
+                flattenConjunction(f.left, out)
+                flattenConjunction(f.right, out)
+            }
+            else -> out += f
+        }
+    }
+
+    private fun partitionByConeOfInfluence(
+        assumptions: List<Formula>,
+        goalNeg: Formula
+    ): Pair<List<Formula>, List<List<Formula>>> {
+        if (assumptions.isEmpty()) return emptyList<Formula>() to emptyList()
+
+        val goalVars = linkedSetOf<String>()
+        goalNeg.collectVars(goalVars)
+
+        val formulaVars = assumptions.map { f ->
+            linkedSetOf<String>().also { f.collectVars(it) }
+        }
+        val relevant = BooleanArray(assumptions.size)
+        val relevantVars = LinkedHashSet(goalVars)
+
+        // Ground assumptions (no variables) are always included in the goal slice.
+        for (i in assumptions.indices) {
+            if (formulaVars[i].isEmpty()) {
+                relevant[i] = true
+            }
+        }
+
+        var changed = true
+        while (changed) {
+            changed = false
+            for (i in assumptions.indices) {
+                if (relevant[i]) continue
+                val fv = formulaVars[i]
+                if (fv.any { it in relevantVars }) {
+                    relevant[i] = true
+                    relevantVars.addAll(fv)
+                    changed = true
+                }
+            }
+        }
+
+        val goalSlice = mutableListOf<Formula>()
+        val unrelated = mutableListOf<Formula>()
+        for (i in assumptions.indices) {
+            if (relevant[i]) goalSlice += assumptions[i] else unrelated += assumptions[i]
+        }
+        return goalSlice to splitConnectedComponents(unrelated)
+    }
+
+    private fun splitConnectedComponents(formulas: List<Formula>): List<List<Formula>> {
+        if (formulas.size <= 1) return if (formulas.isEmpty()) emptyList() else listOf(formulas)
+
+        val n = formulas.size
+        val parent = IntArray(n) { it }
+        fun find(x: Int): Int {
+            var cur = x
+            while (parent[cur] != cur) {
+                parent[cur] = parent[parent[cur]]
+                cur = parent[cur]
+            }
+            return cur
+        }
+        fun union(a: Int, b: Int) {
+            val ra = find(a)
+            val rb = find(b)
+            if (ra != rb) parent[rb] = ra
+        }
+
+        val varOwner = HashMap<String, Int>()
+        val ground = mutableListOf<Formula>()
+        val nonGroundIndices = mutableListOf<Int>()
+
+        for (i in formulas.indices) {
+            val vars = linkedSetOf<String>()
+            formulas[i].collectVars(vars)
+            if (vars.isEmpty()) {
+                ground += formulas[i]
+            } else {
+                nonGroundIndices += i
+                for (v in vars) {
+                    val prev = varOwner.putIfAbsent(v, i)
+                    if (prev != null) union(prev, i)
+                }
+            }
+        }
+
+        val groups = LinkedHashMap<Int, MutableList<Formula>>()
+        for (i in nonGroundIndices) {
+            groups.getOrPut(find(i)) { mutableListOf() }.add(formulas[i])
+        }
+        val out = mutableListOf<List<Formula>>()
+        if (ground.isNotEmpty()) out += ground
+        out.addAll(groups.values)
+        return out
+    }
+
+    private sealed interface ComponentOutcome {
+        data object Unsat : ComponentOutcome
+        data class Sat(val model: Map<String, Long>, val isOpaque: Boolean) : ComponentOutcome
+        data class Unknown(val reason: String) : ComponentOutcome
+    }
+
+    private fun solveComponentLazy(
+        formulas: List<Formula>,
+        stopOnAnySat: Boolean
+    ): ComponentOutcome {
+        val nnfAgenda = ArrayList<Formula>(formulas.size)
+        for (f in formulas) {
+            val nnf = toNnf(f)
+            if (nnf is FFalse) return ComponentOutcome.Unsat
+            if (nnf !is FTrue) nnfAgenda += nnf
+        }
+        if (nnfAgenda.isEmpty()) return ComponentOutcome.Sat(emptyMap(), isOpaque = false)
+
+        var remainingNodes = MAX_SOLVER_NODES
+
+        fun search(
+            agenda: List<Formula>,
+            activeCmps: List<FCmp>,
+            activeCmpSet: Set<FCmp>,
+            activeDisjs: List<FOr>,
+            parentModel: Map<String, Long>?,
+            parentOpaque: Boolean
+        ): ComponentOutcome {
+            val stack = ArrayDeque<Formula>(agenda.size)
+            for (i in agenda.lastIndex downTo 0) stack.addFirst(agenda[i])
+
+            val cmps = ArrayList<FCmp>(activeCmps)
+            val cmpSet = HashSet<FCmp>(activeCmpSet)
+            val disjs = ArrayList<FOr>(activeDisjs)
+            var addedCmp = false
+
+            while (stack.isNotEmpty()) {
+                when (val cur = stack.removeFirst()) {
+                    is FTrue -> Unit
+                    is FFalse -> return ComponentOutcome.Unsat
+                    is FAnd -> {
+                        stack.addFirst(cur.right)
+                        stack.addFirst(cur.left)
+                    }
+                    is FCmp -> {
+                        if (cmpSet.add(cur)) {
+                            cmps += cur
+                            addedCmp = true
+                        }
+                    }
+                    is FOr -> disjs += cur
+                    is FNot, is FImplies, is FForAll -> error("Expected NNF formula: $cur")
+                }
+            }
+
+            val curModel: Map<String, Long>
+            val curOpaque: Boolean
+            if (addedCmp || parentModel == null) {
+                if (--remainingNodes < 0) {
+                    return ComponentOutcome.Unknown("Solver search budget exceeded")
+                }
+                val lin = linearizeConjuncts(cmps)
+                when (val sat = checkIntegerSat(lin.constraints + lin.axioms, lin.vars, depth = 0)) {
+                    is SatOutcome.Unsat -> return ComponentOutcome.Unsat
+                    is SatOutcome.Unknown -> return ComponentOutcome.Unknown(sat.reason)
+                    is SatOutcome.Sat -> {
+                        curModel = sat.model
+                        curOpaque = lin.hasOpaque
+                    }
+                }
+            } else {
+                curModel = parentModel
+                curOpaque = parentOpaque
+            }
+
+            if (disjs.isEmpty()) {
+                return ComponentOutcome.Sat(curModel, curOpaque)
+            }
+
+            // Lazy theory-guided subsumption: if the current model already satisfies every
+            // remaining disjunction, no further case-splitting is needed.
+            var falsifiedIdx = -1
+            var undecidedIdx = -1
+            for (i in disjs.indices) {
+                when (disjs[i].evaluate(curModel)) {
+                    true -> Unit
+                    false -> {
+                        falsifiedIdx = i
+                        break
+                    }
+                    null -> if (undecidedIdx == -1) undecidedIdx = i
+                }
+            }
+            if (falsifiedIdx == -1 && undecidedIdx == -1) {
+                return ComponentOutcome.Sat(curModel, curOpaque)
+            }
+
+            val splitIdx = if (falsifiedIdx != -1) falsifiedIdx else undecidedIdx
+            val chosen = disjs[splitIdx]
+            val restDisjs = ArrayList<FOr>(disjs.size - 1)
+            for (i in disjs.indices) {
+                if (i != splitIdx) restDisjs += disjs[i]
+            }
+
+            val resL = search(listOf(chosen.left), cmps, cmpSet, restDisjs, curModel, curOpaque)
+            if (resL is ComponentOutcome.Sat && (stopOnAnySat || !resL.isOpaque)) return resL
+            if (stopOnAnySat && resL is ComponentOutcome.Unknown) return resL
+
+            val resR = search(listOf(chosen.right), cmps, cmpSet, restDisjs, curModel, curOpaque)
+            if (resR is ComponentOutcome.Sat && (stopOnAnySat || !resR.isOpaque)) return resR
+            if (resL is ComponentOutcome.Sat) return resL
+            if (resR is ComponentOutcome.Sat) return resR
+            if (resL is ComponentOutcome.Unknown) return resL
+            if (resR is ComponentOutcome.Unknown) return resR
+            return ComponentOutcome.Unsat
+        }
+
+        return search(
+            agenda = nnfAgenda,
+            activeCmps = emptyList(),
+            activeCmpSet = emptySet(),
+            activeDisjs = emptyList(),
+            parentModel = null,
+            parentOpaque = false
+        )
     }
 
     private fun containsUnexpandedQuantifier(f: Formula): Boolean = when (f) {
@@ -203,31 +437,6 @@ object SmtSolver {
                 if (negated) disjoin(expanded) else conjoin(expanded)
             }
         }
-    }
-
-    private fun toDnfBranches(f: Formula, maxBranches: Int): List<List<FCmp>>? = when (f) {
-        is FTrue -> listOf(emptyList())
-        is FFalse -> emptyList()
-        is FCmp -> listOf(listOf(f))
-        is FOr -> {
-            val l = toDnfBranches(f.left, maxBranches) ?: return null
-            val r = toDnfBranches(f.right, maxBranches) ?: return null
-            val merged = l + r
-            if (merged.size > maxBranches) null else merged
-        }
-        is FAnd -> {
-            val l = toDnfBranches(f.left, maxBranches) ?: return null
-            val r = toDnfBranches(f.right, maxBranches) ?: return null
-            val out = mutableListOf<List<FCmp>>()
-            for (a in l) {
-                for (b in r) {
-                    out.add(a + b)
-                    if (out.size > maxBranches) return null
-                }
-            }
-            out
-        }
-        is FNot, is FImplies, is FForAll -> error("Expected NNF formula: $f")
     }
 
     private data class LinearizationResult(

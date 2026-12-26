@@ -46,7 +46,7 @@ object CoroutineRules : LevelRulePack() {
             }
         }
 
-        onCall(runCatchingFn) { call ->
+        onCallAllOverloads(runCatchingFn) { call ->
             if (call.lambdaArg?.hasSuspendCall == true) {
                 report(
                     at = call.element,
@@ -60,6 +60,18 @@ object CoroutineRules : LevelRulePack() {
 object SafetyRules : LevelRulePack() {
 
     val noDivByZero by symbolicRule {
+        onDivOrRem { event ->
+            prove(
+                goal = event.divisor neq 0L,
+                at = event.element,
+                message = "Divisor '${event.divisor.toPrettyString()}' may be zero",
+                kind = if (event.isRemainder) "ModByZero" else "DivByZero"
+            )
+        }
+    }
+
+    val noDivByZeroDisprovedOnly by symbolicRule {
+        reportUnknown(false)
         onDivOrRem { event ->
             prove(
                 goal = event.divisor neq 0L,

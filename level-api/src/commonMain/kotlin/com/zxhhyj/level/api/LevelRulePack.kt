@@ -19,6 +19,7 @@ class SymbolicRule internal constructor(
     override val ref: RuleRef,
     val predicates: List<(FunctionView) -> Boolean>,
     val solverMode: SolverMode,
+    val reportUnknown: Boolean = true,
     val numericHandlers: List<SymbolicContext.(NumericOpEvent) -> Unit>,
     val divOrRemHandlers: List<SymbolicContext.(NumericOpEvent) -> Unit>,
     val checkHandlers: List<SymbolicContext.(StdlibCheckEvent) -> Unit>,

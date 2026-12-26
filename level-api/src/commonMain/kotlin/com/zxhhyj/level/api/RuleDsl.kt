@@ -148,6 +148,10 @@ class FlowRuleBuilder internal constructor(
         callHandlers += CallableRef.from(callable) to handler
     }
 
+    fun onCallAllOverloads(callable: KFunction<*>, handler: CallContext.(CallView) -> Unit) {
+        callHandlers += CallableRef.from(callable).allOverloads() to handler
+    }
+
     fun onCall(callable: CallableRef, handler: CallContext.(CallView) -> Unit) {
         callHandlers += callable to handler
     }
@@ -225,7 +229,8 @@ interface SymbolicContext : FlowDiagnosticSink {
         message: String,
         kind: String = "Proof",
         extraAssumptions: List<Formula> = emptyList(),
-        overrideAssumptions: List<Formula>? = null
+        overrideAssumptions: List<Formula>? = null,
+        reportUnknown: Boolean? = null
     ): ProofResult
 
     fun assume(formula: Formula)
@@ -245,9 +250,14 @@ class SymbolicRuleBuilder internal constructor(
     private val postconditionHandlers = mutableListOf<SymbolicContext.(PostconditionEvent) -> Unit>()
     private val callHandlers = mutableListOf<Pair<CallableRef, SymbolicContext.(SymbolicCallEvent) -> Unit>>()
     private var solverMode: SolverMode = SolverMode.BUILTIN_ONLY
+    private var reportUnknown: Boolean = true
 
     fun solver(mode: SolverMode) {
         solverMode = mode
+    }
+
+    fun reportUnknown(enabled: Boolean) {
+        reportUnknown = enabled
     }
 
     fun where(predicate: FunctionFilterScope.() -> Boolean) {
@@ -282,10 +292,19 @@ class SymbolicRuleBuilder internal constructor(
         callHandlers += CallableRef.from(callable) to handler
     }
 
+    fun onCallAllOverloads(callable: KFunction<*>, handler: SymbolicContext.(SymbolicCallEvent) -> Unit) {
+        callHandlers += CallableRef.from(callable).allOverloads() to handler
+    }
+
+    fun onCall(callable: CallableRef, handler: SymbolicContext.(SymbolicCallEvent) -> Unit) {
+        callHandlers += callable to handler
+    }
+
     internal fun build(packClassName: String): SymbolicRule = SymbolicRule(
         ref = RuleRef(ruleId, packClassName, defaultSeverity),
         predicates = predicates.toList(),
         solverMode = solverMode,
+        reportUnknown = reportUnknown,
         numericHandlers = numericHandlers.toList(),
         divOrRemHandlers = divOrRemHandlers.toList(),
         checkHandlers = checkHandlers.toList(),

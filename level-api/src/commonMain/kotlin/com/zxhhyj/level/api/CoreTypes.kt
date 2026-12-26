@@ -56,8 +56,11 @@ data class CallableRef(
     val name: String,
     val ownerClassFqName: String?,
     val packageName: String?,
-    val jvmSignature: String?
+    val jvmSignature: String?,
+    val matchAllOverloads: Boolean = false
 ) {
+    fun allOverloads(): CallableRef = copy(matchAllOverloads = true)
+
     companion object {
         fun from(fn: KFunction<*>): CallableRef = platformCallableRef(fn)
     }

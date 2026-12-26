@@ -366,12 +366,117 @@ class SampleRulesVerificationTest {
         assertTrue(failTerm.errors().any { it.contains("failed to extract") }, failTerm.formatted())
     }
 
+    @Test
+    fun `noSwallowCancellation catches member T runCatching with suspend call via onCallAllOverloads`() {
+        val source = """
+            package testdata
+            import kotlinx.coroutines.delay
+
+            class StorageClient {
+                suspend fun fetch(): Result<String> = runCatching {
+                    delay(10)
+                    "ok"
+                }
+            }
+        """.trimIndent()
+
+        val outcome = compileWithRules(source, CoroutineRules.noSwallowCancellation.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, outcome.exitCode, outcome.formatted())
+        assertTrue(outcome.errors().any { it.contains("runCatching swallows CancellationException") }, outcome.formatted())
+    }
+
+    @Test
+    fun `SymbolicAnalyzer SSA merge handles 30 sequential branches without path explosion`() {
+        val branches = (1..30).joinToString("\n") { i ->
+            "                if (flags[$i] == '1') acc += \"$i\" else acc += \"0\""
+        }
+        val source = """
+            package testdata
+
+            fun manyBranches(flags: String, a: Int, b: Int): Int {
+                var acc = ""
+$branches
+                val denom = if (a > 0) a else 1
+                check(denom > 0)
+                return b / denom
+            }
+        """.trimIndent()
+
+        val outcome = compileWithRules(source, SafetyRules.noDivByZero.id, SafetyRules.requireAndCheck.id)
+        assertEquals(ExitCode.OK, outcome.exitCode, outcome.formatted())
+        assertTrue(outcome.warnings().isEmpty(), outcome.formatted())
+    }
+
+    @Test
+    fun `SymbolicAnalyzer retains partial && assumptions, coerceAtLeast, Elvis nullability, and lambda capture`() {
+        val source = """
+            package testdata
+
+            fun partialAndGuard(foundData: Boolean, byteRate: Int, dataSize: Long): Long? {
+                return if (foundData && byteRate > 0) dataSize * 1000L / byteRate else null
+            }
+
+            fun shortCircuitDiv(a: Int, b: Int): Boolean {
+                return b != 0 && a / b > 1
+            }
+
+            fun coerceAndElvisLambda(values: List<Long>): Long {
+                val peak = values.maxOrNull()?.coerceAtLeast(1L) ?: 1L
+                var sum = 0L
+                values.forEach { v ->
+                    sum += 160L * v / peak
+                }
+                return sum
+            }
+        """.trimIndent()
+
+        val outcome = compileWithRules(source, SafetyRules.noDivByZero.id)
+        assertEquals(ExitCode.OK, outcome.exitCode, outcome.formatted())
+        assertTrue(outcome.warnings().isEmpty(), outcome.formatted())
+    }
+
+    @Test
+    fun `SymbolicRule reportUnknown false silences opaque UNPROVED while still failing concrete Disproved`() {
+        val opaqueOnly = """
+            package testdata
+
+            fun readUnknown(): Int = "42".toInt()
+
+            fun divideByUnknown(total: Int): Int {
+                val d = readUnknown()
+                return total / d
+            }
+        """.trimIndent()
+
+        val quietOk = compileWithRules(opaqueOnly, SafetyRules.noDivByZeroDisprovedOnly.id)
+        assertEquals(ExitCode.OK, quietOk.exitCode, quietOk.formatted())
+        assertTrue(quietOk.warnings().isEmpty(), quietOk.formatted())
+
+        val verboseWarn = compileWithRules(opaqueOnly, SafetyRules.noDivByZero.id)
+        assertEquals(ExitCode.OK, verboseWarn.exitCode, verboseWarn.formatted())
+        assertTrue(verboseWarn.warnings().any { it.contains("UNPROVED [DivByZero]") }, verboseWarn.formatted())
+
+        val concreteBug = """
+            package testdata
+
+            fun badDiv(total: Int, parts: Int): Int = total / parts
+        """.trimIndent()
+
+        val quietFail = compileWithRules(concreteBug, SafetyRules.noDivByZeroDisprovedOnly.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, quietFail.exitCode, quietFail.formatted())
+        assertTrue(quietFail.errors().any { it.contains("FAILED [DivByZero]") && it.contains("parts = 0") }, quietFail.formatted())
+    }
+
     private data class CompileOutcome(
         val exitCode: ExitCode,
         val messages: List<Pair<CompilerMessageSeverity, String>>
     ) {
         fun errors(): List<String> = messages
             .filter { it.first == CompilerMessageSeverity.ERROR || it.first == CompilerMessageSeverity.EXCEPTION }
+            .map { it.second }
+
+        fun warnings(): List<String> = messages
+            .filter { it.first == CompilerMessageSeverity.WARNING || it.first == CompilerMessageSeverity.STRONG_WARNING }
             .map { it.second }
 
         fun formatted(): String = messages.joinToString("\n") { "[${it.first}] ${it.second}" }

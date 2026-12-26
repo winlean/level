@@ -269,7 +269,7 @@ object SymbolMatcher {
 
         // Check parameter count & types against JVM signature (excluding dispatch receiver, which is absent in JVM descriptors)
         val sig = ref.jvmSignature
-        if (sig != null) {
+        if (sig != null && !ref.matchAllOverloads) {
             val sigParams = parseJvmParamTypes(sig)
             if (sigParams != null) {
                 val nonDispatchParams = irFn.parameters.filter { it.kind != IrParameterKind.DispatchReceiver }
