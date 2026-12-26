@@ -286,7 +286,7 @@ class SymbolicAnalyzer(
             SymVar("${prefix}_${opaqueCounter++}", isOpaque = false)
 
         private fun isNullVar(v: SymVar): SymVar =
-            SymVar("__isnull_${v.name}", isOpaque = false)
+            SymVar("__isnull_${v.name}", isOpaque = v.isOpaque)
 
         private fun makeContext(
             cfg: ConfiguredRule,

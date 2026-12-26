@@ -34,6 +34,15 @@ class RequireAndCheckRuleTest {
         val good = """
             package testdata
 
+            class Installer {
+                private var installed: String? = null
+
+                fun install(v: String) {
+                    check(installed == null) { "already installed" }
+                    installed = v
+                }
+            }
+
             fun needPositive(n: Int): Int {
                 require(n > 0)
                 check(n >= 1)
