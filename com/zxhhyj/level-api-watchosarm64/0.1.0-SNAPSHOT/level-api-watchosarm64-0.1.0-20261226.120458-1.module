@@ -1,0 +1,102 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../level-api/0.1.0-SNAPSHOT/level-api-0.1.0-SNAPSHOT.module",
+    "group": "com.zxhhyj",
+    "module": "level-api",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "watchosArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "watchos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-watchosArm64Main-0.1.0-SNAPSHOT.klib",
+          "url": "level-api-watchosarm64-0.1.0-SNAPSHOT.klib",
+          "size": 124487,
+          "sha512": "03eaad8bb6166780998cf810c72e9993b6426725ad98aa713a15d1b01831fb80262981b56fea0538e8d0c6382d23d349e32a85d557c7a7cd21e90bb79c8bc922",
+          "sha256": "d1c234e43ffae353b25a9e6e0b72c22cdc9e47742bdc10ba8da7ddbc98386d6c",
+          "sha1": "74f2326fdf60977aef81c70589ed09678316fafa",
+          "md5": "43c27607ad1c6ad91a9884e3ef433b0d"
+        }
+      ]
+    },
+    {
+      "name": "watchosArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "watchos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "files": [
+        {
+          "name": "level-api-watchosarm64-0.1.0-SNAPSHOT-sources.jar",
+          "url": "level-api-watchosarm64-0.1.0-SNAPSHOT-sources.jar",
+          "size": 13729,
+          "sha512": "f6b63ba9c819146d18dd09812b0b9a61647cc2cdc72c14f71120078f29bbf6b3d9013bef3fb06857ed171c46fa841a0881fe9bf8abcc0d5a021f48c1013eec7f",
+          "sha256": "0453ac839b54ca2cfc5d5c63deabbd0c87d0c0ff84d43f499b1a3aeb07b8f4b5",
+          "sha1": "9d3ab311df417c178ce31cd0fece61a37bbf8aae",
+          "md5": "0f5c3aec77f1105a70afff5971366f66"
+        }
+      ]
+    },
+    {
+      "name": "watchosArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "watchos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-watchosarm64-0.1.0-SNAPSHOT-metadata.jar",
+          "url": "level-api-watchosarm64-0.1.0-SNAPSHOT-metadata.jar",
+          "size": 261,
+          "sha512": "1487e5a20c9e4d74f298e07c42e96a61be11b7a768c3fbc199ee138cd68e1fc2267d1cfe3f11f288acc05df755315344d052cc5f6f751f126ab4fe1caa5125ea",
+          "sha256": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3",
+          "sha1": "2ad14aed781c4a73ed4dbb421966d408a0a06686",
+          "md5": "f43436d6bec321290f6af228ad602604"
+        }
+      ]
+    }
+  ]
+}

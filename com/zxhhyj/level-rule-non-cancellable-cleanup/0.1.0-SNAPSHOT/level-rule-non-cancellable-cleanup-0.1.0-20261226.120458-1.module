@@ -1,0 +1,103 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.zxhhyj",
+    "module": "level-rule-non-cancellable-cleanup",
+    "version": "0.1.0-SNAPSHOT",
+    "attributes": {
+      "org.gradle.status": "integration"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-rule-non-cancellable-cleanup-0.1.0-SNAPSHOT.jar",
+          "url": "level-rule-non-cancellable-cleanup-0.1.0-SNAPSHOT.jar",
+          "size": 6064,
+          "sha512": "64df22727d347a22d9d0b5cb639fe9516f347f41c03ed2f428d9387232fd08df22f22688719902cb3c4aa8cec28d3d88de9740c9a3bfb83843b99a27b443cdf3",
+          "sha256": "09291d4fbe390bf168188fbe850aaab782978b26a18c5de0ecfeada7cd13c000",
+          "sha1": "fab19f047e3167d06d249709820a8945344156c4",
+          "md5": "8d97b05e204fe3f004802584ec5def08"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.11.0"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-SNAPSHOT"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-rule-non-cancellable-cleanup-0.1.0-SNAPSHOT.jar",
+          "url": "level-rule-non-cancellable-cleanup-0.1.0-SNAPSHOT.jar",
+          "size": 6064,
+          "sha512": "64df22727d347a22d9d0b5cb639fe9516f347f41c03ed2f428d9387232fd08df22f22688719902cb3c4aa8cec28d3d88de9740c9a3bfb83843b99a27b443cdf3",
+          "sha256": "09291d4fbe390bf168188fbe850aaab782978b26a18c5de0ecfeada7cd13c000",
+          "sha1": "fab19f047e3167d06d249709820a8945344156c4",
+          "md5": "8d97b05e204fe3f004802584ec5def08"
+        }
+      ]
+    }
+  ]
+}
