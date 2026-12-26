@@ -36,6 +36,8 @@ class NoSwallowCancellationRuleTest {
             package testdata
             import kotlinx.coroutines.CancellationException
             import kotlinx.coroutines.delay
+            import kotlinx.coroutines.flow.MutableStateFlow
+            import kotlinx.coroutines.flow.update
 
             suspend fun safeFetch(): String? = try {
                 delay(10)
@@ -44,6 +46,17 @@ class NoSwallowCancellationRuleTest {
                 throw e
             } catch (_: Exception) {
                 null
+            }
+
+            suspend fun safeWithInlineLambdaBeforeRethrow(state: MutableStateFlow<Int>) {
+                try {
+                    delay(10)
+                } catch (e: CancellationException) {
+                    state.update { it + 1 }
+                    throw e
+                } catch (_: Exception) {
+                    state.update { it + 2 }
+                }
             }
         """.trimIndent()
         val ok = compile(good)

@@ -141,7 +141,7 @@ class FlowAnalyzer(
                 mergeStates(outcomes)
             }
             is IrTry -> {
-                val tryView = buildTryCatchView(expr, file)
+                val tryView = buildTryCatchView(expr, fn, file)
                 if (rule.tryCatchHandlers.isNotEmpty()) {
                     val ctx = createTryCatchContext(state, fnView, tryView, file)
                     for (handler in rule.tryCatchHandlers) {
@@ -278,7 +278,7 @@ class FlowAnalyzer(
         return found
     }
 
-    private fun buildTryCatchView(tryExpr: IrTry, file: IrFile): TryCatchView {
+    private fun buildTryCatchView(tryExpr: IrTry, enclosingFn: IrFunction, file: IrFile): TryCatchView {
         val tryBlockView = BlockView(
             hasSuspendCall = containsSuspendCall(tryExpr.tryResult),
             element = IrLevelElement(tryExpr.tryResult, file)
@@ -290,7 +290,7 @@ class FlowAnalyzer(
             val param = catchClause.catchParameter
             val caughtTypeRef = SymbolMatcher.toTypeRef(param.type)
             val exVar = ExceptionVar(param.name.asString(), caughtTypeRef)
-            IrCatchClauseView(catchClause, exVar, caughtTypeRef, file)
+            IrCatchClauseView(catchClause, exVar, caughtTypeRef, enclosingFn, file)
         }
         return IrTryCatchView(tryExpr, tryBlockView, catchViews, finallyView, IrLevelElement(tryExpr, file))
     }
@@ -323,6 +323,7 @@ class FlowAnalyzer(
         private val irCatch: IrCatch,
         override val exception: ExceptionVar?,
         override val caughtType: TypeRef,
+        private val enclosingFn: IrFunction,
         private val file: IrFile
     ) : CatchClauseView {
         override val element: LevelElement = IrLevelElement(irCatch, file)
@@ -343,7 +344,8 @@ class FlowAnalyzer(
                 aliasVars = aliasVars,
                 exitKind = ExitPathExplorer.ExitKind.NORMAL
             )
-            val exits = ExitPathExplorer(irCatch.catchParameter, assume, pluginContext, file).collectExits(irCatch.result, initialPath)
+            val exits = ExitPathExplorer(irCatch.catchParameter, assume, enclosingFn, pluginContext, file)
+                .collectExits(irCatch.result, initialPath)
             if (exits.isEmpty()) return true
             return exits.all { exit -> predicate(IrExitPathView(exit)) }
         }
@@ -397,13 +399,15 @@ class FlowAnalyzer(
     private fun ExitPathExplorer(
         catchParam: IrVariable,
         assume: TypeCondition?,
+        enclosingFn: IrFunction,
         pluginContext: IrPluginContext?,
         file: IrFile
-    ) = CatchExitCollector(catchParam, assume, pluginContext, file)
+    ) = CatchExitCollector(catchParam, assume, enclosingFn, pluginContext, file)
 
     private class CatchExitCollector(
         private val catchParam: IrVariable,
         private val assume: TypeCondition?,
+        private val enclosingFn: IrFunction,
         private val pluginContext: IrPluginContext?,
         private val file: IrFile
     ) {
@@ -454,7 +458,11 @@ class FlowAnalyzer(
             }
             is IrReturn -> {
                 eval(stmt.value, trace).map { t ->
-                    if (t.terminated) t else t.copy(exitKind = ExitPathExplorer.ExitKind.NormalReturn, terminated = true)
+                    if (t.terminated || stmt.returnTargetSymbol != enclosingFn.symbol) {
+                        t
+                    } else {
+                        t.copy(exitKind = ExitPathExplorer.ExitKind.NormalReturn, terminated = true)
+                    }
                 }
             }
             is IrThrow -> {
