@@ -1,0 +1,102 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../level-api/0.1.0-alpha.1/level-api-0.1.0-alpha.1.module",
+    "group": "com.zxhhyj",
+    "module": "level-api",
+    "version": "0.1.0-alpha.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "wasmWasiApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "wasi"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-wasm-wasi-0.1.0-alpha.1.klib",
+          "url": "level-api-wasm-wasi-0.1.0-alpha.1.klib",
+          "size": 127642,
+          "sha512": "23903925a84b2c896bb2822d965afa3be009f0fe2f50c0bbe183a18a7d38012fa8ced2ecfca8de23df050bb99260b2dc1308fd1dd7ceb5336f0264333d6928cc",
+          "sha256": "f1ab0cbc57c41b5b53fe4e6e77ff638998536a583e962bce257cf3921fc4ed49",
+          "sha1": "fbb9786ed65a6944d39f96b24e19c55cd79b9aeb",
+          "md5": "80e537598c9733e1d2b220c595453a1d"
+        }
+      ]
+    },
+    {
+      "name": "wasmWasiRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "wasi"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-wasm-wasi-0.1.0-alpha.1.klib",
+          "url": "level-api-wasm-wasi-0.1.0-alpha.1.klib",
+          "size": 127642,
+          "sha512": "23903925a84b2c896bb2822d965afa3be009f0fe2f50c0bbe183a18a7d38012fa8ced2ecfca8de23df050bb99260b2dc1308fd1dd7ceb5336f0264333d6928cc",
+          "sha256": "f1ab0cbc57c41b5b53fe4e6e77ff638998536a583e962bce257cf3921fc4ed49",
+          "sha1": "fbb9786ed65a6944d39f96b24e19c55cd79b9aeb",
+          "md5": "80e537598c9733e1d2b220c595453a1d"
+        }
+      ]
+    },
+    {
+      "name": "wasmWasiSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "wasi"
+      },
+      "files": [
+        {
+          "name": "level-api-wasm-wasi-0.1.0-alpha.1-sources.jar",
+          "url": "level-api-wasm-wasi-0.1.0-alpha.1-sources.jar",
+          "size": 15207,
+          "sha512": "b5ad6d6521898aef3033ecc76699e2f16e6e513e12029939d1bb75cf8909e9912060c165d810d67ccda3281f18e4f232b60b24df6a0dbfb4067df8b3130cf4b8",
+          "sha256": "7f724898589dd21f16783475166330b928241d6afbc0a369e8a7ccd8a6eb9136",
+          "sha1": "6f3470cc842106e9d5f97b4eff710d0089abb4a5",
+          "md5": "d590b3266be2a19ec644a5fe68acc595"
+        }
+      ]
+    }
+  ]
+}

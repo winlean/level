@@ -1,0 +1,103 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.zxhhyj",
+    "module": "level-gradle-plugin",
+    "version": "0.1.0-alpha.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-alpha.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-gradle-plugin-0.1.0-alpha.1.jar",
+          "url": "level-gradle-plugin-0.1.0-alpha.1.jar",
+          "size": 18151,
+          "sha512": "752f9833d2306d856e368151e26bd5003c22b9e28c5a2761bf9c1e7be3fcefe4679349c57643441d39c0ef9e124aaa50b8bee9625aec991a8af96a1cce28a100",
+          "sha256": "750ed08ada28086548d7af09c58f30bf6752bfb540776010cf33219158fc4a35",
+          "sha1": "0f9a44dd611ee77a18dacbdd54219fcf4a89524f",
+          "md5": "6c2c068db071954d76276c8057018cbd"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-gradle-plugin-api",
+          "version": {
+            "requires": "2.4.21"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-alpha.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-gradle-plugin-0.1.0-alpha.1.jar",
+          "url": "level-gradle-plugin-0.1.0-alpha.1.jar",
+          "size": 18151,
+          "sha512": "752f9833d2306d856e368151e26bd5003c22b9e28c5a2761bf9c1e7be3fcefe4679349c57643441d39c0ef9e124aaa50b8bee9625aec991a8af96a1cce28a100",
+          "sha256": "750ed08ada28086548d7af09c58f30bf6752bfb540776010cf33219158fc4a35",
+          "sha1": "0f9a44dd611ee77a18dacbdd54219fcf4a89524f",
+          "md5": "6c2c068db071954d76276c8057018cbd"
+        }
+      ]
+    }
+  ]
+}
