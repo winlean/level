@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+msg_file="${1:?commit message file required}"
+subject=$(head -n 1 "$msg_file")
+case "$subject" in
+  Merge*|Revert*|fixup!*|squash!*) exit 0 ;;
+esac
+commit_re='^(feat|fix|refactor|docs|test|perf|build|ci|chore)(\([^)]+\))?!?:[[:space:]].+'
+if [[ ! "$subject" =~ $commit_re ]]; then
+  echo "提交消息不符合 Conventional Commits: $subject" >&2
+  echo "示例: feat(player): 添加音频解码 / add audio decoding" >&2
+  exit 1
+fi
+if [[ "$subject" != *" / "* ]]; then
+  echo "提交摘要需要中英双语且中文在前、英文在后，以 ' / ' 分隔: $subject" >&2
+  exit 1
+fi
+zh_part="${subject%% / *}"
+en_part="${subject#* / }"
+if ! grep -q '[^ -~]' <<< "$zh_part" || ! grep -q '[A-Za-z]' <<< "$en_part"; then
+  echo "提交摘要需要中文在前、英文在后: $subject" >&2
+  exit 1
+fi

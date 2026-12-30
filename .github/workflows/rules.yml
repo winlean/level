@@ -1,0 +1,23 @@
+name: Repository Rules
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify repository rules
+        run: bash .github/scripts/verify-rules.sh
+
+  commit-messages:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check commit messages
+        run: bash .github/scripts/check-commits.sh "${{ github.event.pull_request.base.sha }}..${{ github.sha }}"

@@ -1,0 +1,1 @@
+.github/scripts/manage_static_maven.py
