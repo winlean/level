@@ -15,6 +15,7 @@ dependencies {
 
     testImplementation(libs.kotlin.test)
     testImplementation(gradleTestKit())
+    testImplementation(libs.kotlin.gradle.plugin)
 }
 
 gradlePlugin {

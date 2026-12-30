@@ -7,7 +7,7 @@ plugins {
 
 allprojects {
     group = "com.zxhhyj"
-    version = providers.gradleProperty("releaseVersion").orNull ?: "0.1.0-SNAPSHOT"
+    version = providers.gradleProperty("releaseVersion").orNull ?: "0.1.0-alpha.1"
 }
 
 val publicReleaseModules = setOf(

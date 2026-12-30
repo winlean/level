@@ -12,7 +12,7 @@ on:
       version:
         description: 'Version to publish (e.g. 0.1.0-SNAPSHOT or 0.1.0-alpha.1)'
         required: true
-        default: '0.1.0-SNAPSHOT'
+        default: '0.1.0-alpha.1'
         type: string
       clean_snapshot:
         description: 'Remove previous timestamped files for the same SNAPSHOT version before publishing'
@@ -37,7 +37,7 @@ jobs:
     runs-on: macos-latest
     env:
       MAVEN_BRANCH: maven-repo
-      PUBLISH_VERSION: ${{ inputs.version || '0.1.0-SNAPSHOT' }}
+      PUBLISH_VERSION: ${{ inputs.version || '0.1.0-alpha.1' }}
 
     steps:
       - name: Checkout source
@@ -66,7 +66,9 @@ jobs:
             :level-rule-no-div-by-zero:test \
             :level-rule-require-and-check:test \
             :level-rule-contracts:test
-          ./gradlew :level-gradle-plugin:test --tests "*Gradle plugin applies level kernel*"
+          ./gradlew :level-gradle-plugin:test \
+            --tests "*Gradle plugin applies level kernel*" \
+            --tests "*LevelExtensionTest*"
 
       - name: Checkout or initialize maven-repo branch
         run: |

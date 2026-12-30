@@ -1,19 +1,21 @@
 package com.zxhhyj.level.gradle
 
-import com.zxhhyj.level.api.RuleRef
-import com.zxhhyj.level.api.Severity
+import org.gradle.api.Action
 import org.gradle.api.model.ObjectFactory
 import org.gradle.api.provider.ListProperty
-import org.gradle.api.provider.MapProperty
 import org.gradle.api.provider.Property
 import javax.inject.Inject
 
 abstract class LevelExtension @Inject constructor(objects: ObjectFactory) {
 
-    val ruleSeverities: MapProperty<String, Severity> =
-        objects.mapProperty(String::class.java, Severity::class.java).convention(emptyMap())
+    /** 规则启用配置；默认全部关闭，只运行显式启用的规则。Rule enablement; everything is off by default and only explicitly enabled rules run. */
+    val rules: LevelRulesExtension = objects.newInstance(LevelRulesExtension::class.java)
 
-    val explicitRulesOnly: Property<Boolean> =
+    /**
+     * 要求当前 Kotlin 库模块启用严格的 `explicitApi()`，避免显式 API 约束退化为文本约定。
+     * Require strict `explicitApi()` for the current Kotlin library module so explicit API rules are enforced by the build.
+     */
+    val requireExplicitApi: Property<Boolean> =
         objects.property(Boolean::class.java).convention(false)
 
     val includes: ListProperty<String> =
@@ -22,16 +24,9 @@ abstract class LevelExtension @Inject constructor(objects: ObjectFactory) {
     val excludes: ListProperty<String> =
         objects.listProperty(String::class.java).convention(emptyList())
 
-    fun enable(rule: RuleRef, severity: Severity = rule.defaultSeverity) {
-        ruleSeverities.put(rule.id, severity)
-    }
-
-    fun disable(rule: RuleRef) {
-        ruleSeverities.put(rule.id, Severity.OFF)
-    }
-
-    fun rule(rule: RuleRef, severity: Severity) {
-        ruleSeverities.put(rule.id, severity)
+    /** 配置规则启用项。Configure rule enablement. */
+    fun rules(action: Action<LevelRulesExtension>) {
+        action.execute(rules)
     }
 
     fun include(vararg packagePrefixes: String) {

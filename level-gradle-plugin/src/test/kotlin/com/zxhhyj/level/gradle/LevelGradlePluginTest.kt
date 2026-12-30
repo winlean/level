@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class LevelGradlePluginTest {
 
     @Test
-    fun `Gradle plugin applies level kernel and external rule pack via levelRule and fails on violation`() {
+    fun `Gradle plugin applies level kernel, imports a rule pack plugin and fails on violation`() {
         val projectDir = Files.createTempDirectory("level-gradle-test").toFile()
         try {
             val testRepoDir = File(System.getProperty("level.test.repo")).canonicalFile
@@ -49,52 +49,21 @@ class LevelGradlePluginTest {
                 """.trimIndent()
             )
 
-            // Putting the plugin + rule pack in buildSrc shares one classloader so RuleRef types match with zero strings!
-            val buildSrcDir = File(projectDir, "buildSrc").apply { mkdirs() }
-            File(buildSrcDir, "settings.gradle.kts").writeText(
-                """
-                pluginManagement {
-                    repositories {
-                        ${repoBlock(false)}
-                    }
-                }
-                dependencyResolutionManagement {
-                    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-                    repositories {
-                        ${repoBlock(true)}
-                    }
-                }
-                """.trimIndent()
-            )
-            File(buildSrcDir, "build.gradle.kts").writeText(
-                """
-                plugins {
-                    `kotlin-dsl`
-                }
-                dependencies {
-                    implementation("com.zxhhyj:level-gradle-plugin:$levelVersion")
-                    implementation("com.zxhhyj:level-rules-sample:$levelVersion")
-                }
-                """.trimIndent()
-            )
-
             File(projectDir, "build.gradle.kts").writeText(
                 """
-                import com.zxhhyj.level.api.Severity
-                import com.zxhhyj.level.samples.SafetyRules
-
                 plugins {
                     kotlin("jvm") version "2.4.21"
-                    id("com.zxhhyj.level")
+                    id("com.zxhhyj.level") version "$levelVersion"
                 }
 
                 dependencies {
-                    levelRule("com.zxhhyj:level-rules-sample:$levelVersion")
+                    levelImplementation("com.zxhhyj:level-rules-sample:$levelVersion")
                 }
 
                 level {
-                    explicitRulesOnly.set(true)
-                    enable(SafetyRules.noDivByZero, Severity.ERROR)
+                    rules {
+                        enable("com.zxhhyj.level.samples.SafetyRules.noDivByZero")
+                    }
                 }
                 """.trimIndent()
             )
@@ -185,45 +154,13 @@ class LevelGradlePluginTest {
                 """.trimIndent()
             )
 
-            val buildSrcDir = File(projectDir, "buildSrc").apply { mkdirs() }
-            File(buildSrcDir, "settings.gradle.kts").writeText(
-                """
-                pluginManagement {
-                    repositories {
-                        ${repoBlock(false, isPluginManagement = true)}
-                    }
-                }
-                dependencyResolutionManagement {
-                    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-                    repositories {
-                        ${repoBlock(true, isPluginManagement = false)}
-                    }
-                }
-                """.trimIndent()
-            )
-            File(buildSrcDir, "build.gradle.kts").writeText(
-                """
-                plugins {
-                    `kotlin-dsl`
-                }
-                dependencies {
-                    implementation("com.zxhhyj:level-gradle-plugin:$levelVersion")
-                    implementation("com.zxhhyj:level-rules-sample:$levelVersion")
-                }
-                """.trimIndent()
-            )
-
             File(projectDir, "build.gradle.kts").writeText(
                 """
-                import com.zxhhyj.level.api.Severity
-                import com.zxhhyj.level.samples.CoroutineRules
-                import com.zxhhyj.level.samples.FormalContractRules
-                import com.zxhhyj.level.samples.SafetyRules
                 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
                 plugins {
                     kotlin("multiplatform") version "2.4.21"
-                    id("com.zxhhyj.level")
+                    id("com.zxhhyj.level") version "$levelVersion"
                 }
 
                 kotlin {
@@ -255,15 +192,16 @@ class LevelGradlePluginTest {
                 }
 
                 dependencies {
-                    levelRule("com.zxhhyj:level-rules-sample:$levelVersion")
+                    levelImplementation("com.zxhhyj:level-rules-sample:$levelVersion")
                 }
 
                 level {
-                    explicitRulesOnly.set(true)
-                    enable(CoroutineRules.noSwallowCancellation, Severity.ERROR)
-                    enable(SafetyRules.noDivByZero, Severity.ERROR)
-                    enable(SafetyRules.requireAndCheck, Severity.ERROR)
-                    enable(FormalContractRules.loopAndPostcondition, Severity.ERROR)
+                    rules {
+                        enable("com.zxhhyj.level.samples.CoroutineRules.noSwallowCancellation")
+                        enable("com.zxhhyj.level.samples.SafetyRules.noDivByZero")
+                        enable("com.zxhhyj.level.samples.SafetyRules.requireAndCheck")
+                        enable("com.zxhhyj.level.samples.FormalContractRules.loopAndPostcondition")
+                    }
                 }
                 """.trimIndent()
             )
@@ -376,6 +314,192 @@ class LevelGradlePluginTest {
             }
         } finally {
             projectDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `rules stay disabled until explicitly enabled`() {
+        val projectDir = Files.createTempDirectory("level-default-off-test").toFile()
+        try {
+            val levelVersion = System.getProperty("level.version")
+            File(projectDir, "settings.gradle.kts").writeText(
+                """
+                pluginManagement {
+                    repositories {
+                        ${repoBlock(true, listOf("aliyun-plugins", "aliyun-public", "jetbrains-cache"))}
+                    }
+                }
+                dependencyResolutionManagement {
+                    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+                    repositories {
+                        ${repoBlock(true, listOf("aliyun-public", "jetbrains-cache", "maven-central"))}
+                    }
+                }
+                rootProject.name = "test-default-off"
+                """.trimIndent()
+            )
+            File(projectDir, "build.gradle.kts").writeText(
+                """
+                plugins {
+                    kotlin("jvm") version "2.4.21"
+                    id("com.zxhhyj.level") version "$levelVersion"
+                }
+
+                dependencies {
+                    levelImplementation("com.zxhhyj:level-rules-sample:$levelVersion")
+                }
+                """.trimIndent()
+            )
+            val srcDir = File(projectDir, "src/main/kotlin/demo").apply { mkdirs() }
+            File(srcDir, "UnsafeMath.kt").writeText(
+                """
+                package demo
+
+                fun divUnsafe(a: Int, b: Int): Int = a / b
+                """.trimIndent()
+            )
+            val result = GradleRunner.create()
+                .withProjectDir(projectDir)
+                .withArguments("compileKotlin", "--stacktrace")
+                .build()
+            assertEquals(TaskOutcome.SUCCESS, result.task(":compileKotlin")?.outcome)
+        } finally {
+            projectDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `enabling a rule without importing its pack fails`() {
+        val projectDir = Files.createTempDirectory("level-missing-pack-test").toFile()
+        try {
+            val levelVersion = System.getProperty("level.version")
+            File(projectDir, "settings.gradle.kts").writeText(
+                """
+                pluginManagement {
+                    repositories {
+                        ${repoBlock(true, listOf("aliyun-plugins", "aliyun-public", "jetbrains-cache"))}
+                    }
+                }
+                dependencyResolutionManagement {
+                    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+                    repositories {
+                        ${repoBlock(true, listOf("aliyun-public", "jetbrains-cache", "maven-central"))}
+                    }
+                }
+                rootProject.name = "test-missing-pack"
+                """.trimIndent()
+            )
+            File(projectDir, "build.gradle.kts").writeText(
+                """
+                import com.zxhhyj.level.api.Severity
+
+                plugins {
+                    kotlin("jvm") version "2.4.21"
+                    id("com.zxhhyj.level") version "$levelVersion"
+                }
+
+                level {
+                    rules {
+                        rule("com.zxhhyj.level.samples.SafetyRules.noDivByZero", Severity.ERROR)
+                    }
+                }
+                """.trimIndent()
+            )
+            val srcDir = File(projectDir, "src/main/kotlin/demo").apply { mkdirs() }
+            File(srcDir, "UnsafeMath.kt").writeText(
+                """
+                package demo
+
+                fun divUnsafe(a: Int, b: Int): Int = a / b
+                """.trimIndent()
+            )
+            val result = GradleRunner.create()
+                .withProjectDir(projectDir)
+                .withArguments("compileKotlin")
+                .buildAndFail()
+            assertTrue(result.output.contains("is not imported"), result.output)
+        } finally {
+            projectDir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `unknown rule id in an imported pack fails compilation`() {
+        val projectDir = Files.createTempDirectory("level-unknown-rule-test").toFile()
+        try {
+            val levelVersion = System.getProperty("level.version")
+            File(projectDir, "settings.gradle.kts").writeText(
+                """
+                pluginManagement {
+                    repositories {
+                        ${repoBlock(true, listOf("aliyun-plugins", "aliyun-public", "jetbrains-cache"))}
+                    }
+                }
+                dependencyResolutionManagement {
+                    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+                    repositories {
+                        ${repoBlock(true, listOf("aliyun-public", "jetbrains-cache", "maven-central"))}
+                    }
+                }
+                rootProject.name = "test-unknown-rule"
+                """.trimIndent()
+            )
+            File(projectDir, "build.gradle.kts").writeText(
+                """
+                import com.zxhhyj.level.api.Severity
+
+                plugins {
+                    kotlin("jvm") version "2.4.21"
+                    id("com.zxhhyj.level") version "$levelVersion"
+                }
+
+                dependencies {
+                    levelImplementation("com.zxhhyj:level-rules-sample:$levelVersion")
+                }
+
+                level {
+                    rules {
+                        rule("com.zxhhyj.level.samples.SafetyRules.noSuchRule", Severity.ERROR)
+                    }
+                }
+                """.trimIndent()
+            )
+            val srcDir = File(projectDir, "src/main/kotlin/demo").apply { mkdirs() }
+            File(srcDir, "Math.kt").writeText(
+                """
+                package demo
+
+                fun safe(a: Int, b: Int): Int {
+                    require(b != 0)
+                    return a / b
+                }
+                """.trimIndent()
+            )
+            val result = GradleRunner.create()
+                .withProjectDir(projectDir)
+                .withArguments("compileKotlin")
+                .buildAndFail()
+            assertTrue(result.output.contains("Unknown level rule"), result.output)
+        } finally {
+            projectDir.deleteRecursively()
+        }
+    }
+
+    private fun repoBlock(includeTestRepo: Boolean, keys: List<String>): String {
+        val testRepoDir = File(System.getProperty("level.test.repo")).canonicalFile
+        val repoFile = File("../gradle/repositories.txt").canonicalFile
+        val repoPathEscaped = repoFile.absolutePath.replace("\\", "/")
+        return buildString {
+            if (includeTestRepo) {
+                appendLine("""maven(url = uri("${testRepoDir.toURI()}"))""")
+                appendLine("mavenLocal()")
+            }
+            appendLine("""val repoCatalog = file("$repoPathEscaped").readLines()""")
+            appendLine("""    .map { it.substringBefore('#').trim() }""")
+            appendLine("""    .filter { it.contains('=') }""")
+            appendLine("""    .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }""")
+            appendLine("""listOf(${keys.joinToString(", ") { "\"$it\"" }})""")
+            appendLine("""    .forEach { maven(repoCatalog.getValue(it)) }""")
         }
     }
 }

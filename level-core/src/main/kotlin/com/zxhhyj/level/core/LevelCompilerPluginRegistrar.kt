@@ -4,6 +4,7 @@ import com.zxhhyj.level.api.LevelRule
 import com.zxhhyj.level.api.LevelRuleProvider
 import com.zxhhyj.level.api.Severity
 import org.jetbrains.kotlin.backend.common.extensions.IrGenerationExtension
+import org.jetbrains.kotlin.cli.common.messages.CompilerMessageSeverity
 import org.jetbrains.kotlin.cli.common.messages.MessageCollector
 import org.jetbrains.kotlin.compiler.plugin.CompilerPluginRegistrar
 import org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi
@@ -29,13 +30,13 @@ class LevelCompilerPluginRegistrar : CompilerPluginRegistrar() {
             MessageCollector.NONE
         )
         val config = configuration.get(LevelConfigurationKeys.CONFIG_KEY) ?: LevelPluginConfig()
-        val configuredRules = loadConfiguredRules(config)
+        val configuredRules = loadConfiguredRules(config, messageCollector)
         IrGenerationExtension.registerExtension(
             LevelIrExtension(configuredRules, config, messageCollector)
         )
     }
 
-    private fun loadConfiguredRules(config: LevelPluginConfig): List<ConfiguredRule> {
+    private fun loadConfiguredRules(config: LevelPluginConfig, messageCollector: MessageCollector): List<ConfiguredRule> {
         val discovered = LinkedHashMap<String, LevelRule>()
         val loader = ServiceLoader.load(LevelRuleProvider::class.java, this::class.java.classLoader)
         for (provider in loader) {
@@ -67,6 +68,14 @@ class LevelCompilerPluginRegistrar : CompilerPluginRegistrar() {
             }
             if (severity != Severity.OFF) {
                 result += ConfiguredRule(rule, severity)
+            }
+        }
+        for (ruleId in config.ruleSeverities.keys) {
+            if (config.ruleSeverities[ruleId] != Severity.OFF && ruleId !in discovered) {
+                messageCollector.report(
+                    CompilerMessageSeverity.ERROR,
+                    "Unknown level rule '$ruleId': no loaded rule pack declares this rule id."
+                )
             }
         }
         return result
