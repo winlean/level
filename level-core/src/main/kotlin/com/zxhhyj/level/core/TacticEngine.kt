@@ -91,12 +91,15 @@ object TacticEngine {
         is TacticStep.Split -> handleSplit(env, goal)
         is TacticStep.Left -> handleOrSide(env, goal, isLeft = true)
         is TacticStep.Right -> handleOrSide(env, goal, isLeft = false)
-        is TacticStep.ExFalso -> handleExFalso(env, goal)
+        is TacticStep.ExFalso -> handleExFalso(goal)
         is TacticStep.Simpl -> {
             val norm = simplifyForTactic(env, goal.ctx, goal.target)
             listOf(goal.copy(target = norm)) to { it.single() }
         }
-        is TacticStep.Omega -> handleOmega(env, goal)
+        is TacticStep.Omega -> {
+            val proof = TacticOmega.prove(env, goal.ctx, goal.target)
+            emptyList<Goal>() to { proof }
+        }
     }
 
     private fun handleIntro(
@@ -107,7 +110,7 @@ object TacticEngine {
         var curCtx = goal.ctx
         var curMap = goal.hypMap
         var curTarget = goal.target
-        val introduced = mutableListOf<Triple<String, String, CicTerm>>() // userName, fvar, dom
+        val introduced = mutableListOf<Triple<String, String, CicTerm>>()
 
         for (name in names) {
             val whnfTarget = CicKernel.whnf(env, curCtx, curTarget)
@@ -179,12 +182,12 @@ object TacticEngine {
         goal: Goal,
         rawTerm: CicTerm
     ): Pair<List<Goal>, (List<CicTerm>) -> CicTerm> {
-        val term = resolveHypConsts(rawTerm, goal.hypMap)
+        val term = TacticUnification.resolveHypConsts(rawTerm, goal.hypMap)
         val termType = CicKernel.inferType(env, goal.ctx, term)
-        val (binders, conclusion) = peelPiBinders(env, goal.ctx, termType)
+        val (binders, conclusion) = TacticUnification.peelPiBinders(env, goal.ctx, termType)
 
         val subst = LinkedHashMap<String, CicTerm>()
-        if (!unifyTerms(env, goal.ctx, conclusion, goal.target, binders.map { it.first }.toSet(), subst)) {
+        if (!TacticUnification.unifyTerms(env, goal.ctx, conclusion, goal.target, binders.map { it.first }.toSet(), subst)) {
             throw TacticFailureException(
                 "apply failed: conclusion ${CicOps.pretty(conclusion)} does not match ${CicOps.pretty(goal.target)}"
             )
@@ -194,7 +197,7 @@ object TacticEngine {
         val argBuilders = mutableListOf<(Map<Int, CicTerm>) -> CicTerm>()
         var sgIdx = 0
         for ((fvar, dom) in binders) {
-            val instantiatedDom = applySubstMap(dom, subst)
+            val instantiatedDom = TacticUnification.applySubstMap(dom, subst)
             val solved = subst[fvar]
             if (solved != null) {
                 argBuilders += { solved }
@@ -220,7 +223,7 @@ object TacticEngine {
     ): Pair<List<Goal>, (List<CicTerm>) -> CicTerm> {
         val eqTerm = goal.hypMap[eqNameOrConst]?.let { CicFVar(it) } ?: CicConst(eqNameOrConst)
         val eqType = CicKernel.inferType(env, goal.ctx, eqTerm)
-        val (binders, conclusion) = peelPiBinders(env, goal.ctx, eqType)
+        val (binders, conclusion) = TacticUnification.peelPiBinders(env, goal.ctx, eqType)
         val wConc = CicKernel.whnf(env, goal.ctx, conclusion)
         val (head, eqArgs) = CicOps.unfoldApps(wConc)
         if (head !is CicConst || head.name != CicNames.EQ || eqArgs.size != 3) {
@@ -234,18 +237,17 @@ object TacticEngine {
 
         val metaSet = binders.map { it.first }.toSet()
         val subst = LinkedHashMap<String, CicTerm>()
-        val found = findAndUnifySubterm(env, goal.ctx, goal.target, rawFrom, metaSet, subst)
+        val found = TacticUnification.findAndUnifySubterm(env, goal.ctx, goal.target, rawFrom, metaSet, subst)
         if (!found) {
             throw TacticFailureException(
                 "rewrite failed: could not find pattern '${CicOps.pretty(rawFrom)}' in '${CicOps.pretty(goal.target)}'"
             )
         }
 
-        val solvedA = applySubstMap(eqA, subst)
-        val solvedFrom = applySubstMap(rawFrom, subst)
-        val solvedTo = applySubstMap(rawTo, subst)
+        val solvedA = TacticUnification.applySubstMap(eqA, subst)
+        val solvedFrom = TacticUnification.applySubstMap(rawFrom, subst)
+        val solvedTo = TacticUnification.applySubstMap(rawTo, subst)
 
-        // Ensure all binders were instantiated
         val argTerms = binders.map { (fv, _) ->
             subst[fv] ?: throw TacticFailureException("rewrite could not infer parameter '$fv'")
         }
@@ -257,9 +259,9 @@ object TacticEngine {
         }
 
         val zVar = CicOps.freshName("z")
-        val targetWithHole = replaceSubterm(env, goal.ctx, goal.target, solvedFrom, CicFVar(zVar))
+        val targetWithHole = TacticUnification.replaceSubterm(env, goal.ctx, goal.target, solvedFrom, CicFVar(zVar))
         val motive = CicLam("z", solvedA, CicOps.closeFVar(targetWithHole, zVar))
-        val newTarget = replaceSubterm(env, goal.ctx, goal.target, solvedFrom, solvedTo)
+        val newTarget = TacticUnification.replaceSubterm(env, goal.ctx, goal.target, solvedFrom, solvedTo)
 
         val toToFromProof = CicOps.mkApp(CicConst("Eq.symm"), solvedA, solvedFrom, solvedTo, fromToProof)
 
@@ -276,7 +278,7 @@ object TacticEngine {
     ): Pair<List<Goal>, (List<CicTerm>) -> CicTerm> {
         val def = env.getDef(targetName)
             ?: throw TacticFailureException("Cannot unfold unknown definition '$targetName'")
-        val unfolded = unfoldConstInTerm(goal.target, targetName, def.body)
+        val unfolded = TacticUnification.unfoldConstInTerm(goal.target, targetName, def.body)
         val simplified = simplifyForTactic(env, goal.ctx, unfolded)
         return listOf(goal.copy(target = simplified)) to { it.single() }
     }
@@ -522,407 +524,9 @@ object TacticEngine {
         }
     }
 
-    private fun handleExFalso(
-        env: CicEnv,
-        goal: Goal
-    ): Pair<List<Goal>, (List<CicTerm>) -> CicTerm> {
+    private fun handleExFalso(goal: Goal): Pair<List<Goal>, (List<CicTerm>) -> CicTerm> {
         return listOf(goal.copy(target = CicConst(CicNames.FALSE))) to { proofs ->
             CicOps.mkApp(CicConst(CicNames.FALSE_REC), goal.target, proofs.single())
         }
-    }
-
-    /**
-     * Proof-producing `omega` for additive Nat equalities:
-     * normalizes both sides modulo associativity, commutativity, and zero identity
-     * by emitting verified CIC equality proof terms (using `Nat.add_comm`, `Nat.add_assoc`,
-     * `Nat.add_zero`, `Nat.zero_add`, `Eq.trans`, `Eq.symm`, `Eq.cong`) checked by [CicKernel].
-     */
-    private fun handleOmega(
-        env: CicEnv,
-        goal: Goal
-    ): Pair<List<Goal>, (List<CicTerm>) -> CicTerm> {
-        val w = CicKernel.whnf(env, goal.ctx, goal.target)
-        val (head, args) = CicOps.unfoldApps(w)
-        if (head !is CicConst || head.name != CicNames.EQ || args.size != 3) {
-            throw TacticFailureException("omega currently supports Nat equality goals, got ${CicOps.pretty(w)}")
-        }
-        val (eqType, lhs, rhs) = Triple(args[0], args[1], args[2])
-        if (!CicKernel.isDefEq(env, goal.ctx, eqType, CicConst(CicNames.NAT))) {
-            throw TacticFailureException("omega requires Eq Nat, got ${CicOps.pretty(eqType)}")
-        }
-        if (CicKernel.isDefEq(env, goal.ctx, lhs, rhs)) {
-            return emptyList<Goal>() to { CicOps.mkApp(CicConst(CicNames.EQ_REFL), eqType, lhs) }
-        }
-
-        val (lhsNorm, lhsProof) = normalizeNatAddWithProof(env, goal.ctx, lhs)
-        val (rhsNorm, rhsProof) = normalizeNatAddWithProof(env, goal.ctx, rhs)
-        if (!CicKernel.isDefEq(env, goal.ctx, lhsNorm, rhsNorm)) {
-            throw TacticFailureException(
-                "omega could not prove equality:\n  lhs norm: ${CicOps.pretty(lhsNorm)}\n  rhs norm: ${CicOps.pretty(rhsNorm)}"
-            )
-        }
-        val nat = CicConst(CicNames.NAT)
-        val rhsSym = CicOps.mkApp(CicConst("Eq.symm"), nat, rhs, rhsNorm, rhsProof)
-        val combined = CicOps.mkApp(CicConst("Eq.trans"), nat, lhs, lhsNorm, rhs, lhsProof, rhsSym)
-        CicKernel.checkType(env, goal.ctx, combined, goal.target)
-        return emptyList<Goal>() to { combined }
-    }
-
-    private fun normalizeNatAddWithProof(
-        env: CicEnv,
-        ctx: CicCtx,
-        expr: CicTerm
-    ): Pair<CicTerm, CicTerm> {
-        val nat = CicConst(CicNames.NAT)
-        val (terms, initialProof) = flattenNatAdd(env, ctx, expr)
-        if (terms.isEmpty()) {
-            val z = CicConst(CicNames.NAT_ZERO)
-            return z to CicOps.mkApp(CicConst(CicNames.EQ_REFL), nat, z)
-        }
-        // Sort terms canonically using bubble swaps with proven Nat.add_comm + Nat.add_assoc
-        val sorted = terms.toMutableList()
-        var curTerm = rebuildRightAssoc(sorted)
-        var curProof = initialProof
-
-        // Bubble-sort adjacent elements in right-associated sum
-        val n = sorted.size
-        for (pass in 0 until n) {
-            for (i in 0 until n - 1 - pass) {
-                val aKey = CicOps.pretty(sorted[i])
-                val bKey = CicOps.pretty(sorted[i + 1])
-                if (aKey > bKey) {
-                    val swapProof = proveSwapAt(sorted, i)
-                    val tmp = sorted[i]
-                    sorted[i] = sorted[i + 1]
-                    sorted[i + 1] = tmp
-                    val nextTerm = rebuildRightAssoc(sorted)
-                    curProof = CicOps.mkApp(CicConst("Eq.trans"), nat, expr, curTerm, nextTerm, curProof, swapProof)
-                    curTerm = nextTerm
-                }
-            }
-        }
-        return curTerm to curProof
-    }
-
-    private fun flattenNatAdd(env: CicEnv, ctx: CicCtx, expr: CicTerm): Pair<List<CicTerm>, CicTerm> {
-        val nat = CicConst(CicNames.NAT)
-        val (head, args) = CicOps.unfoldApps(expr)
-        if (head is CicConst && head.name == CicNames.NAT_SUCC && args.size == 1) {
-            val one = CicApp(CicConst(CicNames.NAT_SUCC), CicConst(CicNames.NAT_ZERO))
-            val (innerTerms, innerProof) = flattenNatAdd(env, ctx, args[0])
-            if (innerTerms.isEmpty()) {
-                return listOf(one) to CicOps.mkApp(CicConst(CicNames.EQ_REFL), nat, expr)
-            }
-            val innerBuilt = rebuildRightAssoc(innerTerms)
-            val congSucc = CicOps.mkApp(
-                CicConst("Eq.cong"),
-                nat,
-                nat,
-                CicConst(CicNames.NAT_SUCC),
-                args[0],
-                innerBuilt,
-                innerProof
-            )
-            return (listOf(one) + innerTerms) to congSucc
-        }
-        if (head !is CicConst || head.name != CicNames.NAT_ADD || args.size != 2) {
-            if (head is CicConst && head.name == CicNames.NAT_ZERO && args.isEmpty()) {
-                return emptyList<CicTerm>() to CicOps.mkApp(CicConst(CicNames.EQ_REFL), nat, expr)
-            }
-            val reduced = CicKernel.whnf(env, ctx, expr)
-            if (reduced != expr) {
-                val (rHead, _) = CicOps.unfoldApps(reduced)
-                if (rHead is CicConst && (rHead.name == CicNames.NAT_SUCC || rHead.name == CicNames.NAT_ZERO)) {
-                    return flattenNatAdd(env, ctx, reduced)
-                }
-            }
-            return listOf(expr) to CicOps.mkApp(CicConst(CicNames.EQ_REFL), nat, expr)
-        }
-        val (lTerms, lProof) = flattenNatAdd(env, ctx, args[0])
-        val (rTerms, rProof) = flattenNatAdd(env, ctx, args[1])
-        val lBuilt = rebuildRightAssoc(lTerms)
-        val rBuilt = rebuildRightAssoc(rTerms)
-        val congBoth = congAdd(args[0], lBuilt, args[1], rBuilt, lProof, rProof)
-
-        if (lTerms.isEmpty()) {
-            val zProof = CicApp(CicConst(CicNames.NAT_ZERO_ADD), rBuilt)
-            val total = CicOps.mkApp(
-                CicConst("Eq.trans"),
-                nat,
-                expr,
-                CicOps.mkApp(CicConst(CicNames.NAT_ADD), lBuilt, rBuilt),
-                rBuilt,
-                congBoth,
-                zProof
-            )
-            return rTerms to total
-        }
-        if (rTerms.isEmpty()) {
-            val zProof = CicApp(CicConst(CicNames.NAT_ADD_ZERO), lBuilt)
-            val total = CicOps.mkApp(
-                CicConst("Eq.trans"),
-                nat,
-                expr,
-                CicOps.mkApp(CicConst(CicNames.NAT_ADD), lBuilt, rBuilt),
-                lBuilt,
-                congBoth,
-                zProof
-            )
-            return lTerms to total
-        }
-
-        val (assocTerm, assocProof) = reassociateSum(lTerms, rBuilt)
-        val combined = CicOps.mkApp(
-            CicConst("Eq.trans"),
-            nat,
-            expr,
-            CicOps.mkApp(CicConst(CicNames.NAT_ADD), lBuilt, rBuilt),
-            assocTerm,
-            congBoth,
-            assocProof
-        )
-        return (lTerms + rTerms) to combined
-    }
-
-    private fun reassociateSum(leftTerms: List<CicTerm>, tail: CicTerm): Pair<CicTerm, CicTerm> {
-        val nat = CicConst(CicNames.NAT)
-        if (leftTerms.size == 1) {
-            val res = CicOps.mkApp(CicConst(CicNames.NAT_ADD), leftTerms[0], tail)
-            return res to CicOps.mkApp(CicConst(CicNames.EQ_REFL), nat, res)
-        }
-        val a = leftTerms[0]
-        val rest = leftTerms.drop(1)
-        val restTerm = rebuildRightAssoc(rest)
-        val lhs = CicOps.mkApp(CicConst(CicNames.NAT_ADD), CicOps.mkApp(CicConst(CicNames.NAT_ADD), a, restTerm), tail)
-        val mid = CicOps.mkApp(CicConst(CicNames.NAT_ADD), a, CicOps.mkApp(CicConst(CicNames.NAT_ADD), restTerm, tail))
-        val assocStep = CicOps.mkApp(CicConst(CicNames.NAT_ADD_ASSOC), a, restTerm, tail)
-        val (innerTarget, innerProof) = reassociateSum(rest, tail)
-        val finalTarget = CicOps.mkApp(CicConst(CicNames.NAT_ADD), a, innerTarget)
-        val congRight = congAddRight(a, CicOps.mkApp(CicConst(CicNames.NAT_ADD), restTerm, tail), innerTarget, innerProof)
-        val total = CicOps.mkApp(CicConst("Eq.trans"), nat, lhs, mid, finalTarget, assocStep, congRight)
-        return finalTarget to total
-    }
-
-    private fun proveSwapAt(terms: List<CicTerm>, index: Int): CicTerm {
-        val nat = CicConst(CicNames.NAT)
-        if (index > 0) {
-            val subProof = proveSwapAt(terms.drop(1), index - 1)
-            val tailOld = rebuildRightAssoc(terms.drop(1))
-            val swappedSub = terms.drop(1).toMutableList().apply {
-                val t = this[index - 1]; this[index - 1] = this[index]; this[index] = t
-            }
-            val tailNew = rebuildRightAssoc(swappedSub)
-            return congAddRight(terms[0], tailOld, tailNew, subProof)
-        }
-        val a = terms[0]
-        val b = terms[1]
-        if (terms.size == 2) {
-            return CicOps.mkApp(CicConst(CicNames.NAT_ADD_COMM), a, b)
-        }
-        val rest = rebuildRightAssoc(terms.drop(2))
-        val t0 = CicOps.mkApp(CicConst(CicNames.NAT_ADD), a, CicOps.mkApp(CicConst(CicNames.NAT_ADD), b, rest))
-        val t1 = CicOps.mkApp(CicConst(CicNames.NAT_ADD), CicOps.mkApp(CicConst(CicNames.NAT_ADD), a, b), rest)
-        val t2 = CicOps.mkApp(CicConst(CicNames.NAT_ADD), CicOps.mkApp(CicConst(CicNames.NAT_ADD), b, a), rest)
-        val t3 = CicOps.mkApp(CicConst(CicNames.NAT_ADD), b, CicOps.mkApp(CicConst(CicNames.NAT_ADD), a, rest))
-
-        val p01 = CicOps.mkApp(
-            CicConst("Eq.symm"),
-            nat,
-            t1,
-            t0,
-            CicOps.mkApp(CicConst(CicNames.NAT_ADD_ASSOC), a, b, rest)
-        )
-        val p12 = congAddLeft(
-            CicOps.mkApp(CicConst(CicNames.NAT_ADD), a, b),
-            CicOps.mkApp(CicConst(CicNames.NAT_ADD), b, a),
-            rest,
-            CicOps.mkApp(CicConst(CicNames.NAT_ADD_COMM), a, b)
-        )
-        val p23 = CicOps.mkApp(CicConst(CicNames.NAT_ADD_ASSOC), b, a, rest)
-        val p02 = CicOps.mkApp(CicConst("Eq.trans"), nat, t0, t1, t2, p01, p12)
-        return CicOps.mkApp(CicConst("Eq.trans"), nat, t0, t2, t3, p02, p23)
-    }
-
-    private fun rebuildRightAssoc(terms: List<CicTerm>): CicTerm {
-        if (terms.isEmpty()) return CicConst(CicNames.NAT_ZERO)
-        return terms.reduceRight { acc, t -> CicOps.mkApp(CicConst(CicNames.NAT_ADD), acc, t) }
-    }
-
-    private fun congAdd(
-        l1: CicTerm,
-        l2: CicTerm,
-        r1: CicTerm,
-        r2: CicTerm,
-        lp: CicTerm,
-        rp: CicTerm
-    ): CicTerm {
-        val nat = CicConst(CicNames.NAT)
-        val t0 = CicOps.mkApp(CicConst(CicNames.NAT_ADD), l1, r1)
-        val t1 = CicOps.mkApp(CicConst(CicNames.NAT_ADD), l2, r1)
-        val t2 = CicOps.mkApp(CicConst(CicNames.NAT_ADD), l2, r2)
-        val p01 = congAddLeft(l1, l2, r1, lp)
-        val p12 = congAddRight(l2, r1, r2, rp)
-        return CicOps.mkApp(CicConst("Eq.trans"), nat, t0, t1, t2, p01, p12)
-    }
-
-    private fun congAddLeft(l1: CicTerm, l2: CicTerm, r: CicTerm, lp: CicTerm): CicTerm {
-        val nat = CicConst(CicNames.NAT)
-        val fn = CicOps.lam("x", nat) { x -> CicOps.mkApp(CicConst(CicNames.NAT_ADD), x, r) }
-        return CicOps.mkApp(CicConst("Eq.cong"), nat, nat, fn, l1, l2, lp)
-    }
-
-    private fun congAddRight(l: CicTerm, r1: CicTerm, r2: CicTerm, rp: CicTerm): CicTerm {
-        val nat = CicConst(CicNames.NAT)
-        val fn = CicOps.lam("x", nat) { x -> CicOps.mkApp(CicConst(CicNames.NAT_ADD), l, x) }
-        return CicOps.mkApp(CicConst("Eq.cong"), nat, nat, fn, r1, r2, rp)
-    }
-
-    // ---------- Pattern matching / substitution helpers ----------
-
-    private fun resolveHypConsts(term: CicTerm, hypMap: Map<String, String>): CicTerm = when (term) {
-        is CicSort, is CicBVar, is CicFVar -> term
-        is CicConst -> hypMap[term.name]?.let { CicFVar(it) } ?: term
-        is CicPi -> CicPi(term.paramName, resolveHypConsts(term.domain, hypMap), resolveHypConsts(term.body, hypMap))
-        is CicLam -> CicLam(term.paramName, resolveHypConsts(term.domain, hypMap), resolveHypConsts(term.body, hypMap))
-        is CicApp -> CicApp(resolveHypConsts(term.fn, hypMap), resolveHypConsts(term.arg, hypMap))
-        is CicLet -> CicLet(
-            term.name,
-            resolveHypConsts(term.type, hypMap),
-            resolveHypConsts(term.value, hypMap),
-            resolveHypConsts(term.body, hypMap)
-        )
-    }
-
-    private fun peelPiBinders(
-        env: CicEnv,
-        ctx: CicCtx,
-        type: CicTerm
-    ): Pair<List<Pair<String, CicTerm>>, CicTerm> {
-        val binders = mutableListOf<Pair<String, CicTerm>>()
-        var cur = CicKernel.whnf(env, ctx, type)
-        while (cur is CicPi) {
-            val fv = CicOps.freshName("?m_${cur.paramName}")
-            binders += fv to cur.domain
-            cur = CicKernel.whnf(env, ctx, CicOps.openBVar(cur.body, CicFVar(fv)))
-        }
-        return binders to cur
-    }
-
-    private fun unifyTerms(
-        env: CicEnv,
-        ctx: CicCtx,
-        pattern: CicTerm,
-        target: CicTerm,
-        metas: Set<String>,
-        subst: MutableMap<String, CicTerm>
-    ): Boolean {
-        if (pattern is CicFVar && pattern.name in metas) {
-            val existing = subst[pattern.name]
-            return if (existing == null) {
-                subst[pattern.name] = target
-                true
-            } else {
-                CicKernel.isDefEq(env, ctx, existing, target)
-            }
-        }
-        if (pattern == target) return true
-        // Try syntactic structural match first before WHNF (e.g., matching `?a + 0` against `(succ k) + 0`)
-        if (pattern is CicApp && target is CicApp) {
-            val snap = LinkedHashMap(subst)
-            if (unifyTerms(env, ctx, pattern.fn, target.fn, metas, subst) &&
-                unifyTerms(env, ctx, pattern.arg, target.arg, metas, subst)
-            ) {
-                return true
-            }
-            subst.clear()
-            subst.putAll(snap)
-        }
-        val wp = CicKernel.whnf(env, ctx, pattern)
-        val wt = CicKernel.whnf(env, ctx, target)
-        if (wp is CicFVar && wp.name in metas) {
-            return unifyTerms(env, ctx, wp, wt, metas, subst)
-        }
-        return when {
-            wp is CicApp && wt is CicApp ->
-                unifyTerms(env, ctx, wp.fn, wt.fn, metas, subst) &&
-                    unifyTerms(env, ctx, wp.arg, wt.arg, metas, subst)
-            wp is CicConst && wt is CicConst -> wp.name == wt.name
-            wp is CicFVar && wt is CicFVar -> wp.name == wt.name
-            wp is CicBVar && wt is CicBVar -> wp.index == wt.index
-            wp is CicSort && wt is CicSort -> wp.universe == wt.universe
-            else -> CicKernel.isDefEq(env, ctx, applySubstMap(wp, subst), wt)
-        }
-    }
-
-    private fun findAndUnifySubterm(
-        env: CicEnv,
-        ctx: CicCtx,
-        haystack: CicTerm,
-        pattern: CicTerm,
-        metas: Set<String>,
-        subst: MutableMap<String, CicTerm>
-    ): Boolean {
-        val snapshot = LinkedHashMap(subst)
-        if (unifyTerms(env, ctx, pattern, haystack, metas, subst)) return true
-        subst.clear()
-        subst.putAll(snapshot)
-        return when (haystack) {
-            is CicApp -> findAndUnifySubterm(env, ctx, haystack.fn, pattern, metas, subst) ||
-                findAndUnifySubterm(env, ctx, haystack.arg, pattern, metas, subst)
-            is CicPi -> findAndUnifySubterm(env, ctx, haystack.domain, pattern, metas, subst) ||
-                findAndUnifySubterm(env, ctx, haystack.body, pattern, metas, subst)
-            is CicLam -> findAndUnifySubterm(env, ctx, haystack.domain, pattern, metas, subst) ||
-                findAndUnifySubterm(env, ctx, haystack.body, pattern, metas, subst)
-            else -> false
-        }
-    }
-
-    private fun replaceSubterm(
-        env: CicEnv,
-        ctx: CicCtx,
-        term: CicTerm,
-        target: CicTerm,
-        replacement: CicTerm
-    ): CicTerm {
-        if (CicKernel.isDefEq(env, ctx, term, target)) return replacement
-        return when (term) {
-            is CicApp -> CicApp(
-                replaceSubterm(env, ctx, term.fn, target, replacement),
-                replaceSubterm(env, ctx, term.arg, target, replacement)
-            )
-            is CicPi -> CicPi(
-                term.paramName,
-                replaceSubterm(env, ctx, term.domain, target, replacement),
-                replaceSubterm(env, ctx, term.body, target, replacement)
-            )
-            is CicLam -> CicLam(
-                term.paramName,
-                replaceSubterm(env, ctx, term.domain, target, replacement),
-                replaceSubterm(env, ctx, term.body, target, replacement)
-            )
-            else -> term
-        }
-    }
-
-    private fun unfoldConstInTerm(term: CicTerm, name: String, body: CicTerm): CicTerm = when (term) {
-        is CicSort, is CicBVar, is CicFVar -> term
-        is CicConst -> if (term.name == name) body else term
-        is CicPi -> CicPi(term.paramName, unfoldConstInTerm(term.domain, name, body), unfoldConstInTerm(term.body, name, body))
-        is CicLam -> CicLam(term.paramName, unfoldConstInTerm(term.domain, name, body), unfoldConstInTerm(term.body, name, body))
-        is CicApp -> CicApp(unfoldConstInTerm(term.fn, name, body), unfoldConstInTerm(term.arg, name, body))
-        is CicLet -> CicLet(
-            term.name,
-            unfoldConstInTerm(term.type, name, body),
-            unfoldConstInTerm(term.value, name, body),
-            unfoldConstInTerm(term.body, name, body)
-        )
-    }
-
-    private fun applySubstMap(term: CicTerm, subst: Map<String, CicTerm>): CicTerm {
-        var cur = term
-        for ((k, v) in subst) {
-            cur = CicOps.substFVar(cur, k, v)
-        }
-        return cur
     }
 }

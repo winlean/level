@@ -47,7 +47,7 @@ fun wrapIncrement(coord: Int, m: Int): Int {
 
 ## 快速接入
 
-当前通过 GitHub Pages 静态 Maven 仓库分发预发布版本（Kotlin `2.4.21` / JDK 17+）：
+当前快照版本从 https://winlean.github.io/level 获取（Kotlin `2.4.21` / JDK 17+）：
 
 **1. 添加仓库（`settings.gradle.kts`）**
 
