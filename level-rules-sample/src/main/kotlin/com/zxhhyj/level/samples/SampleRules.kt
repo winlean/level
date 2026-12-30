@@ -202,6 +202,33 @@ interface PureMathSpec {
     fun natDouble(n: Int): Int
 }
 
+/** 用于覆盖提取器各种成功路径的纯函数接口 / Pure function interface exercising extractor success paths. */
+interface PureMathExtrasSpec {
+    fun boolNot(b: Boolean): Boolean
+    fun pick(flag: Boolean): Int
+    fun addTwo(a: Int): Int
+    fun subOne(a: Int): Int
+    fun mulThree(a: Int): Int
+    fun longConst(): Long
+    fun withLocal(a: Int): Int
+    fun callKnown(a: Int): Int
+}
+
+/** 用于验证二元参数结构递归的纯函数接口 / Pure function interface for two-parameter structural recursion. */
+interface PureMathRecSpec {
+    fun rec(a: Int, b: Int): Int
+}
+
+/** 用于覆盖提取器失败路径的通用接口 / Generic interface exercising extractor failure paths. */
+interface PureMathExtractionSpec {
+    fun eval(n: Int): Int
+}
+
+/** 用于验证不支持类型的纯函数接口 / Pure function interface for unsupported parameter types. */
+interface PureMathTextSpec {
+    fun text(s: String): Int
+}
+
 object SampleTheoremPack : LevelRulePack() {
 
     val natDoubleEqAddSelf by theorem {
@@ -225,6 +252,68 @@ object SampleTheoremPack : LevelRulePack() {
                     omega()
                 }
             }
+        }
+    }
+
+    val pureMathExtras by theorem {
+        target(PureMathExtrasSpec::boolNot)
+        target(PureMathExtrasSpec::pick)
+        target(PureMathExtrasSpec::addTwo)
+        target(PureMathExtrasSpec::subOne)
+        target(PureMathExtrasSpec::mulThree)
+        target(PureMathExtrasSpec::longConst)
+        target(PureMathExtrasSpec::withLocal)
+        target(PureMathExtrasSpec::callKnown)
+        goal {
+            forAll("b", Bool) { b ->
+                eq(
+                    call(PureMathExtrasSpec::boolNot, b),
+                    call(PureMathExtrasSpec::boolNot, b),
+                    Bool
+                )
+            }
+        }
+        proof {
+            intro("b")
+            refl()
+        }
+    }
+
+    val pureMathRec by theorem {
+        target(PureMathRecSpec::rec)
+        goal {
+            forAll("a", Nat) { a ->
+                forAll("b", Nat) { b ->
+                    call(PureMathRecSpec::rec, a, b) eq call(PureMathRecSpec::rec, a, b)
+                }
+            }
+        }
+        proof {
+            intro("a", "b")
+            refl()
+        }
+    }
+
+    val pureMathExtraction by theorem {
+        target(PureMathExtractionSpec::eval)
+        goal {
+            forAll("n", Nat) { n ->
+                call(PureMathExtractionSpec::eval, n) eq call(PureMathExtractionSpec::eval, n)
+            }
+        }
+        proof {
+            intro("n")
+            refl()
+        }
+    }
+
+    val pureMathText by theorem {
+        target(PureMathTextSpec::text)
+        goal {
+            call(PureMathTextSpec::text, zero) eq call(PureMathTextSpec::text, zero)
+        }
+        proof {
+            refl()
         }
     }
 }

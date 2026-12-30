@@ -408,6 +408,45 @@ $branches
     }
 
     @Test
+    fun `SymbolicAnalyzer binds scope lambda receiver in also let apply and with`() {
+        val source = """
+            package testdata
+
+            fun requireNonZeroThenAlso(x: Long): Long {
+                require(x != 0L)
+                return x.also { check(it != 0L) }
+            }
+
+            fun requirePositiveThenLet(x: Int): Int {
+                require(x > 0)
+                return x.let {
+                    check(it > 0)
+                    it + 1
+                }
+            }
+
+            fun requireNonZeroThenTakeIf(x: Long): Long? {
+                require(x != 0L)
+                return x.takeIf { it != 0L }
+            }
+
+            fun requireNonZeroThenApply(x: Long): Long {
+                require(x != 0L)
+                return x.apply { check(this != 0L) }
+            }
+
+            fun requireNonZeroThenWith(x: Long): Long {
+                require(x != 0L)
+                return with(x) { check(this != 0L); this }
+            }
+        """.trimIndent()
+
+        val outcome = compileWithRules(source, SafetyRules.requireAndCheck.id)
+        assertEquals(ExitCode.OK, outcome.exitCode, outcome.formatted())
+        assertTrue(outcome.warnings().isEmpty(), outcome.formatted())
+    }
+
+    @Test
     fun `SymbolicAnalyzer retains partial && assumptions, coerceAtLeast, Elvis nullability, and lambda capture`() {
         val source = """
             package testdata
@@ -465,6 +504,146 @@ $branches
         val quietFail = compileWithRules(concreteBug, SafetyRules.noDivByZeroDisprovedOnly.id)
         assertEquals(ExitCode.COMPILATION_ERROR, quietFail.exitCode, quietFail.formatted())
         assertTrue(quietFail.errors().any { it.contains("FAILED [DivByZero]") && it.contains("parts = 0") }, quietFail.formatted())
+    }
+
+    @Test
+    fun `SampleTheoremPack extracts Boolean, Long, arithmetic, local and known-call functions`() {
+        val source = """
+            package testdata
+            import com.zxhhyj.level.samples.PureMathExtrasSpec
+
+            object ExtrasMath : PureMathExtrasSpec {
+                override fun boolNot(b: Boolean): Boolean = if (b) false else true
+                override fun pick(flag: Boolean): Int = if (flag) 1 else 2
+                override fun addTwo(a: Int): Int = a + 2
+                override fun subOne(a: Int): Int = a - 1
+                override fun mulThree(a: Int): Int = a * 3
+                override fun longConst(): Long = 7L
+                override fun withLocal(a: Int): Int {
+                    val b = a + a
+                    return b + b
+                }
+                override fun callKnown(a: Int): Int = addTwo(a) + 1
+            }
+        """.trimIndent()
+
+        val ok = compileWithRules(source, SampleTheoremPack.pureMathExtras.id)
+        assertEquals(ExitCode.OK, ok.exitCode, ok.formatted())
+    }
+
+    @Test
+    fun `SampleTheoremPack extracts two-parameter structural recursion and rejects invalid recursion`() {
+        fun source(body: String) = """
+            package testdata
+            import com.zxhhyj.level.samples.PureMathRecSpec
+
+            object RecMath : PureMathRecSpec {
+                override fun rec(a: Int, b: Int): Int = $body
+            }
+        """.trimIndent()
+
+        val ok = compileWithRules(source("if (a <= 0) b else rec(a - 1, b)"), SampleTheoremPack.pureMathRec.id)
+        assertEquals(ExitCode.OK, ok.exitCode, ok.formatted())
+
+        val badParam = compileWithRules(source("if (a <= 0) b else rec(a - 1, b + 1)"), SampleTheoremPack.pureMathRec.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, badParam.exitCode, badParam.formatted())
+        assertTrue(badParam.errors().any { it.contains("Non-decreasing parameters") }, badParam.formatted())
+
+        val badBase = compileWithRules(source("if (a <= 0) rec(a - 1, b) else b"), SampleTheoremPack.pureMathRec.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, badBase.exitCode, badBase.formatted())
+        assertTrue(badBase.errors().any { it.contains("Base branch") }, badBase.formatted())
+
+        val badStep = compileWithRules(source("if (a <= 0) b else rec(a - 2, b)"), SampleTheoremPack.pureMathRec.id)
+        assertEquals(ExitCode.COMPILATION_ERROR, badStep.exitCode, badStep.formatted())
+        assertTrue(badStep.errors().any { it.contains("must pass 'a - 1'") }, badStep.formatted())
+    }
+
+    @Test
+    fun `CicIrExtractor reports unsupported statements, calls, branching and types`() {
+        fun evalSource(body: String) = """
+            package testdata
+            import com.zxhhyj.level.samples.PureMathExtractionSpec
+
+            object Impl : PureMathExtractionSpec {
+                override fun eval(n: Int): Int $body
+            }
+        """.trimIndent()
+
+        val reversedZero = compileWithRules(
+            evalSource("= if (0 == n) 0 else eval(n - 1) + 1"),
+            SampleTheoremPack.pureMathExtraction.id
+        )
+        assertEquals(ExitCode.OK, reversedZero.exitCode, reversedZero.formatted())
+
+        val unsupportedStatement = compileWithRules(
+            evalSource("{\n                var x = n\n                x = 1\n                return x\n            }"),
+            SampleTheoremPack.pureMathExtraction.id
+        )
+        assertEquals(ExitCode.COMPILATION_ERROR, unsupportedStatement.exitCode, unsupportedStatement.formatted())
+        assertTrue(unsupportedStatement.errors().any { it.contains("Unsupported statement") }, unsupportedStatement.formatted())
+
+        val unsupportedCall = compileWithRules(
+            evalSource("= n.toString().length"),
+            SampleTheoremPack.pureMathExtraction.id
+        )
+        assertEquals(ExitCode.COMPILATION_ERROR, unsupportedCall.exitCode, unsupportedCall.formatted())
+        assertTrue(unsupportedCall.errors().any { it.contains("Unsupported call") }, unsupportedCall.formatted())
+
+        val tooManyBranches = compileWithRules(
+            evalSource("= when {\n                n == 0 -> 0\n                n == 1 -> 1\n                else -> 2\n            }"),
+            SampleTheoremPack.pureMathExtraction.id
+        )
+        assertEquals(ExitCode.COMPILATION_ERROR, tooManyBranches.exitCode, tooManyBranches.formatted())
+        assertTrue(tooManyBranches.errors().any { it.contains("Only two-branch if/else") }, tooManyBranches.formatted())
+
+        val negativeConst = compileWithRules(
+            evalSource("= -1"),
+            SampleTheoremPack.pureMathExtraction.id
+        )
+        assertEquals(ExitCode.COMPILATION_ERROR, negativeConst.exitCode, negativeConst.formatted())
+        assertTrue(
+            negativeConst.errors().any { it.contains("Negative integer") || it.contains("Unsupported call") },
+            negativeConst.formatted()
+        )
+
+        val unsupportedType = compileWithRules(
+            """
+            package testdata
+            import com.zxhhyj.level.samples.PureMathTextSpec
+
+            object Impl : PureMathTextSpec {
+                override fun text(s: String): Int = 0
+            }
+            """.trimIndent(),
+            SampleTheoremPack.pureMathText.id
+        )
+        assertEquals(ExitCode.COMPILATION_ERROR, unsupportedType.exitCode, unsupportedType.formatted())
+        assertTrue(unsupportedType.errors().any { it.contains("Unsupported type") }, unsupportedType.formatted())
+
+        val missingTarget = compileWithRules(
+            """
+            package testdata
+
+            fun unrelated(): Int = 1
+            """.trimIndent(),
+            SampleTheoremPack.pureMathExtraction.id
+        )
+        assertEquals(ExitCode.COMPILATION_ERROR, missingTarget.exitCode, missingTarget.formatted())
+        assertTrue(missingTarget.errors().any { it.contains("could not find target function") }, missingTarget.formatted())
+
+        val suppressedTarget = compileWithRules(
+            """
+            package testdata
+            import com.zxhhyj.level.samples.PureMathExtractionSpec
+
+            object Impl : PureMathExtractionSpec {
+                @Suppress("level:pureMathExtraction")
+                override fun eval(n: Int): Int = n.toString().length
+            }
+            """.trimIndent(),
+            SampleTheoremPack.pureMathExtraction.id
+        )
+        assertEquals(ExitCode.OK, suppressedTarget.exitCode, suppressedTarget.formatted())
     }
 
     private data class CompileOutcome(

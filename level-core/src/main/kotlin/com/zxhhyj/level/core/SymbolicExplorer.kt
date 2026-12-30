@@ -661,6 +661,8 @@ internal class SymbolicExplorer(
         val stdlibMath = formulas.tryEvalStdlibIntegerBound(fq, name, args, call.type, state)
         if (stdlibMath != null) return stdlibMath
 
+        handleScopeCall(call, callee, fq, args, state)?.let { return it }
+
         val (st, symArgs) = evalArgList(args, state)
         val holder = MutableStateHolder(st)
         val symCallEv = SymbolicCallEvent(callee.name.asString(), symArgs, levelElement(call))
@@ -759,7 +761,54 @@ internal class SymbolicExplorer(
         return current to symArgs
     }
 
-    private fun analyzeNestedLambda(fnExpr: IrFunctionExpression, enclosingState: SymState) {
+    /**
+     * 处理 `also` / `let` / `apply` / `with` / `run` / `takeIf` / `takeUnless` / `use` 等作用域函数，
+     * 将 lambda 参数绑定到接收者值，避免把 `it` / `this` 当成与接收者无关的自由变量而误报。
+     * Handles stdlib scope functions by binding their lambda parameter to the receiver value so `it` / `this`
+     * is not treated as an unrelated free variable.
+     */
+    private fun handleScopeCall(
+        call: IrCall,
+        callee: IrFunction,
+        fq: String,
+        args: List<IrExpression>,
+        state: SymState
+    ): Pair<SymState, SymExpr>? {
+        val bindsValueParam = when (fq) {
+            "kotlin.also", "kotlin.let", "kotlin.takeIf", "kotlin.takeUnless", "kotlin.use", "kotlin.io.use" -> true
+            "kotlin.apply", "kotlin.with", "kotlin.run" -> false
+            else -> return null
+        }
+        val lambdaArg = args.lastOrNull { it is IrFunctionExpression } as? IrFunctionExpression ?: return null
+        val receiverParam = callee.parameters.firstOrNull {
+            it.kind == IrParameterKind.ExtensionReceiver || it.kind == IrParameterKind.DispatchReceiver
+        }
+        val receiverExpr = receiverParam?.let { call.arguments.getOrNull(it.indexInParameters) }
+            ?: if (fq == "kotlin.with") args.firstOrNull { it !is IrFunctionExpression } else null
+        val (nextState, receiverSym) = receiverExpr?.let { evalExpr(it, state) } ?: (state to freshOpaque("scope"))
+
+        val lambdaFn = lambdaArg.function
+        val targetParam = if (bindsValueParam) {
+            lambdaFn.parameters.firstOrNull { it.kind == IrParameterKind.Regular }
+        } else {
+            lambdaFn.parameters.firstOrNull {
+                it.kind == IrParameterKind.ExtensionReceiver || it.kind == IrParameterKind.DispatchReceiver
+            } ?: lambdaFn.parameters.firstOrNull { it.kind == IrParameterKind.Regular }
+        }
+        val bindings: Map<IrValueDeclaration, SymExpr> =
+            if (targetParam != null) mapOf<IrValueDeclaration, SymExpr>(targetParam to receiverSym) else emptyMap()
+        analyzeNestedLambda(lambdaArg, nextState, bindings)
+
+        val returnsReceiver = fq == "kotlin.also" || fq == "kotlin.apply" ||
+            fq == "kotlin.takeIf" || fq == "kotlin.takeUnless"
+        return nextState to (if (returnsReceiver) receiverSym else freshOpaque("scope"))
+    }
+
+    private fun analyzeNestedLambda(
+        fnExpr: IrFunctionExpression,
+        enclosingState: SymState,
+        paramBindings: Map<IrValueDeclaration, SymExpr> = emptyMap()
+    ) {
         val targetFile = file ?: return
         val lambdaFn = fnExpr.function
         if (lambdaFn.body == null || analyzer.isLambdaAnalyzed(lambdaFn)) return
@@ -786,13 +835,19 @@ internal class SymbolicExplorer(
             }
         }
         val lambdaParams = lambdaFn.parameters.filter {
-            it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.Context
+            it.kind == IrParameterKind.Regular || it.kind == IrParameterKind.Context ||
+                it.kind == IrParameterKind.ExtensionReceiver || it.kind == IrParameterKind.DispatchReceiver
         }
         val lambdaParamNames = LinkedHashSet(paramNames)
         for (p in lambdaParams) {
-            val pName = p.name.asString()
-            lambdaEnv[p] = SymVar(pName)
-            lambdaParamNames += pName
+            val bound = paramBindings[p]
+            if (bound != null) {
+                lambdaEnv[p] = bound
+            } else if (p.kind == IrParameterKind.Regular || p.kind == IrParameterKind.Context) {
+                val pName = p.name.asString()
+                lambdaEnv[p] = SymVar(pName)
+                lambdaParamNames += pName
+            }
         }
 
         val lambdaState = SymState(
