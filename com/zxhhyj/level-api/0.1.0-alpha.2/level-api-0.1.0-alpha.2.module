@@ -1,0 +1,789 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.zxhhyj",
+    "module": "level-api",
+    "version": "0.1.0-alpha.2",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "metadataApiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.platform.type": "common"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-metadata-0.1.0-alpha.2.jar",
+          "url": "level-api-0.1.0-alpha.2.jar",
+          "size": 19550,
+          "sha512": "dc7a832b891dffe74b44dc2f4f520aeeb9d66c47d5ffcec0a0f0f63c6935cd00791378238cb3e2ad16f6b02a1ddc1cbc27f778bae8b9bcd1854cb42a544f070f",
+          "sha256": "81b27bd190774c52e209dab8111b968fb5a923bb892938f834b0dfde0b7710e2",
+          "sha1": "2c853778e944ce55d43f40514337e38923f9e510",
+          "md5": "8fbee0d6807dcab6136f49599bc2ad25"
+        }
+      ]
+    },
+    {
+      "name": "metadataSourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "common"
+      },
+      "files": [
+        {
+          "name": "level-api-kotlin-0.1.0-alpha.2-sources.jar",
+          "url": "level-api-0.1.0-alpha.2-sources.jar",
+          "size": 15207,
+          "sha512": "b5ad6d6521898aef3033ecc76699e2f16e6e513e12029939d1bb75cf8909e9912060c165d810d67ccda3281f18e4f232b60b24df6a0dbfb4067df8b3130cf4b8",
+          "sha256": "7f724898589dd21f16783475166330b928241d6afbc0a369e8a7ccd8a6eb9136",
+          "sha1": "6f3470cc842106e9d5f97b4eff710d0089abb4a5",
+          "md5": "d590b3266be2a19ec644a5fe68acc595"
+        }
+      ]
+    },
+    {
+      "name": "androidNativeArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "android_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-androidnativearm64/0.1.0-alpha.2/level-api-androidnativearm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-androidnativearm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "androidNativeArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "android_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-androidnativearm64/0.1.0-alpha.2/level-api-androidnativearm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-androidnativearm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "androidNativeX64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "android_x64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-androidnativex64/0.1.0-alpha.2/level-api-androidnativex64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-androidnativex64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "androidNativeX64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "android_x64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-androidnativex64/0.1.0-alpha.2/level-api-androidnativex64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-androidnativex64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "iosArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-iosarm64/0.1.0-alpha.2/level-api-iosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-iosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "iosArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-iosarm64/0.1.0-alpha.2/level-api-iosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-iosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "iosArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "ios_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-iosarm64/0.1.0-alpha.2/level-api-iosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-iosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "iosSimulatorArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-iossimulatorarm64/0.1.0-alpha.2/level-api-iossimulatorarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-iossimulatorarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "iosSimulatorArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-iossimulatorarm64/0.1.0-alpha.2/level-api-iossimulatorarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-iossimulatorarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "iosSimulatorArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "ios_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-iossimulatorarm64/0.1.0-alpha.2/level-api-iossimulatorarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-iossimulatorarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "jsApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "available-at": {
+        "url": "../../level-api-js/0.1.0-alpha.2/level-api-js-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-js",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "jsRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "available-at": {
+        "url": "../../level-api-js/0.1.0-alpha.2/level-api-js-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-js",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "jsSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.js.compiler": "ir",
+        "org.jetbrains.kotlin.platform.type": "js"
+      },
+      "available-at": {
+        "url": "../../level-api-js/0.1.0-alpha.2/level-api-js-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-js",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "jvmApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "available-at": {
+        "url": "../../level-api-jvm/0.1.0-alpha.2/level-api-jvm-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-jvm",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "jvmRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "available-at": {
+        "url": "../../level-api-jvm/0.1.0-alpha.2/level-api-jvm-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-jvm",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "jvmSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "available-at": {
+        "url": "../../level-api-jvm/0.1.0-alpha.2/level-api-jvm-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-jvm",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "linuxArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "linux_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-linuxarm64/0.1.0-alpha.2/level-api-linuxarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-linuxarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "linuxArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "linux_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-linuxarm64/0.1.0-alpha.2/level-api-linuxarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-linuxarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "linuxX64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "linux_x64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-linuxx64/0.1.0-alpha.2/level-api-linuxx64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-linuxx64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "linuxX64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "linux_x64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-linuxx64/0.1.0-alpha.2/level-api-linuxx64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-linuxx64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "macosArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "macos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-macosarm64/0.1.0-alpha.2/level-api-macosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-macosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "macosArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "macos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-macosarm64/0.1.0-alpha.2/level-api-macosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-macosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "macosArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "macos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-macosarm64/0.1.0-alpha.2/level-api-macosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-macosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "mingwX64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "mingw_x64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-mingwx64/0.1.0-alpha.2/level-api-mingwx64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-mingwx64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "mingwX64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "mingw_x64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-mingwx64/0.1.0-alpha.2/level-api-mingwx64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-mingwx64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "tvosArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "tvos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-tvosarm64/0.1.0-alpha.2/level-api-tvosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-tvosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "tvosArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "tvos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-tvosarm64/0.1.0-alpha.2/level-api-tvosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-tvosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "tvosArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "tvos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-tvosarm64/0.1.0-alpha.2/level-api-tvosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-tvosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "tvosSimulatorArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "tvos_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-tvossimulatorarm64/0.1.0-alpha.2/level-api-tvossimulatorarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-tvossimulatorarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "tvosSimulatorArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "tvos_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-tvossimulatorarm64/0.1.0-alpha.2/level-api-tvossimulatorarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-tvossimulatorarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "tvosSimulatorArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "tvos_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-tvossimulatorarm64/0.1.0-alpha.2/level-api-tvossimulatorarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-tvossimulatorarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "wasmJsApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "available-at": {
+        "url": "../../level-api-wasm-js/0.1.0-alpha.2/level-api-wasm-js-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-wasm-js",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "wasmJsRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "available-at": {
+        "url": "../../level-api-wasm-js/0.1.0-alpha.2/level-api-wasm-js-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-wasm-js",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "wasmJsSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "js"
+      },
+      "available-at": {
+        "url": "../../level-api-wasm-js/0.1.0-alpha.2/level-api-wasm-js-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-wasm-js",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "wasmWasiApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "wasi"
+      },
+      "available-at": {
+        "url": "../../level-api-wasm-wasi/0.1.0-alpha.2/level-api-wasm-wasi-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-wasm-wasi",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "wasmWasiRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "wasi"
+      },
+      "available-at": {
+        "url": "../../level-api-wasm-wasi/0.1.0-alpha.2/level-api-wasm-wasi-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-wasm-wasi",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "wasmWasiSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.platform.type": "wasm",
+        "org.jetbrains.kotlin.wasm.target": "wasi"
+      },
+      "available-at": {
+        "url": "../../level-api-wasm-wasi/0.1.0-alpha.2/level-api-wasm-wasi-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-wasm-wasi",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "watchosArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "watchos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-watchosarm64/0.1.0-alpha.2/level-api-watchosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-watchosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "watchosArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "watchos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-watchosarm64/0.1.0-alpha.2/level-api-watchosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-watchosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "watchosArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "watchos_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-watchosarm64/0.1.0-alpha.2/level-api-watchosarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-watchosarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "watchosSimulatorArm64ApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-api",
+        "org.jetbrains.kotlin.native.target": "watchos_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-watchossimulatorarm64/0.1.0-alpha.2/level-api-watchossimulatorarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-watchossimulatorarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "watchosSimulatorArm64SourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-runtime",
+        "org.jetbrains.kotlin.native.target": "watchos_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-watchossimulatorarm64/0.1.0-alpha.2/level-api-watchossimulatorarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-watchossimulatorarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    },
+    {
+      "name": "watchosSimulatorArm64MetadataElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "non-jvm",
+        "org.gradle.usage": "kotlin-metadata",
+        "org.jetbrains.kotlin.native.target": "watchos_simulator_arm64",
+        "org.jetbrains.kotlin.platform.type": "native"
+      },
+      "available-at": {
+        "url": "../../level-api-watchossimulatorarm64/0.1.0-alpha.2/level-api-watchossimulatorarm64-0.1.0-alpha.2.module",
+        "group": "com.zxhhyj",
+        "module": "level-api-watchossimulatorarm64",
+        "version": "0.1.0-alpha.2"
+      }
+    }
+  ]
+}

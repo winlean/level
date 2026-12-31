@@ -1,0 +1,152 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.zxhhyj",
+    "module": "level-gradle-plugin",
+    "version": "0.1.0-alpha.2",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-alpha.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-gradle-plugin-0.1.0-alpha.2.jar",
+          "url": "level-gradle-plugin-0.1.0-alpha.2.jar",
+          "size": 17875,
+          "sha512": "918aff736c571edc02430fee83d030384a0a2141eff7978e179f195fc22d6d521da30a07c116b8f74194af80c12cc9708898ac5be3d4888738ce64538cf0e272",
+          "sha256": "b5b020f5fdea4c4c238944486642214fbbc46e6df1e347b5ab3ffa0a98149418",
+          "sha1": "a4487e75a87e3e0b7eda78ad0c56e3e8c8d263a8",
+          "md5": "076480b2d3213214620da4719cb5cb72"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "com.zxhhyj",
+          "module": "level-rule-contracts",
+          "version": {
+            "requires": "0.1.0-alpha.2"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-rule-no-catch-throwable",
+          "version": {
+            "requires": "0.1.0-alpha.2"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-rule-no-div-by-zero",
+          "version": {
+            "requires": "0.1.0-alpha.2"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-rule-no-global-scope",
+          "version": {
+            "requires": "0.1.0-alpha.2"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-rule-no-swallow-cancellation",
+          "version": {
+            "requires": "0.1.0-alpha.2"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-rule-non-cancellable-cleanup",
+          "version": {
+            "requires": "0.1.0-alpha.2"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-rule-require-and-check",
+          "version": {
+            "requires": "0.1.0-alpha.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-gradle-plugin-api",
+          "version": {
+            "requires": "2.4.21"
+          }
+        },
+        {
+          "group": "com.zxhhyj",
+          "module": "level-api",
+          "version": {
+            "requires": "0.1.0-alpha.2"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-gradle-plugin-0.1.0-alpha.2.jar",
+          "url": "level-gradle-plugin-0.1.0-alpha.2.jar",
+          "size": 17875,
+          "sha512": "918aff736c571edc02430fee83d030384a0a2141eff7978e179f195fc22d6d521da30a07c116b8f74194af80c12cc9708898ac5be3d4888738ce64538cf0e272",
+          "sha256": "b5b020f5fdea4c4c238944486642214fbbc46e6df1e347b5ab3ffa0a98149418",
+          "sha1": "a4487e75a87e3e0b7eda78ad0c56e3e8c8d263a8",
+          "md5": "076480b2d3213214620da4719cb5cb72"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "url": "../../level-api/0.1.0-alpha.2/level-api-0.1.0-alpha.2.module",
+    "group": "com.zxhhyj",
+    "module": "level-api",
+    "version": "0.1.0-alpha.2",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.6.0"
+    }
+  },
+  "variants": [
+    {
+      "name": "jvmApiElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-jvm-0.1.0-alpha.2.jar",
+          "url": "level-api-jvm-0.1.0-alpha.2.jar",
+          "size": 183032,
+          "sha512": "2dab5c58d0f5b8eb6a185d2e3a8e7b95fe993ec5469333ac655fd85a87498442c41c9e44e681166506c6dc428ba253375077dc38689593c94a17b21ec6dfe248",
+          "sha256": "66755e551dd7b4a9a5f0f06fd5c52ddc3afee7cb3c3bacf93b0898960e5a808c",
+          "sha1": "b4a140efac64fa234b89df5f478af0d50833fa54",
+          "md5": "f0f4a07f2c9559ac01f6d3c6b8f3aadf"
+        }
+      ]
+    },
+    {
+      "name": "jvmRuntimeElements-published",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.21"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "level-api-jvm-0.1.0-alpha.2.jar",
+          "url": "level-api-jvm-0.1.0-alpha.2.jar",
+          "size": 183032,
+          "sha512": "2dab5c58d0f5b8eb6a185d2e3a8e7b95fe993ec5469333ac655fd85a87498442c41c9e44e681166506c6dc428ba253375077dc38689593c94a17b21ec6dfe248",
+          "sha256": "66755e551dd7b4a9a5f0f06fd5c52ddc3afee7cb3c3bacf93b0898960e5a808c",
+          "sha1": "b4a140efac64fa234b89df5f478af0d50833fa54",
+          "md5": "f0f4a07f2c9559ac01f6d3c6b8f3aadf"
+        }
+      ]
+    },
+    {
+      "name": "jvmSourcesElements-published",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "files": [
+        {
+          "name": "level-api-jvm-0.1.0-alpha.2-sources.jar",
+          "url": "level-api-jvm-0.1.0-alpha.2-sources.jar",
+          "size": 15354,
+          "sha512": "02091decec501f10d9d732d6287ba77fc53c7e84563b37959176cd288ec4d23d7c4d0d9c0fab695b9ae08c8c64d2dbd587163991a1d0eac13ec5bf00c784601c",
+          "sha256": "e0b6c7ad58b1caa6a71339b02e3b50d6f5f7698293bd0aea125556b644de4d75",
+          "sha1": "7a638ce595699b19a1fe4cc5e9af7b233299c5bb",
+          "md5": "98372f8c9dcaba3983779cc43fd05008"
+        }
+      ]
+    }
+  ]
+}
