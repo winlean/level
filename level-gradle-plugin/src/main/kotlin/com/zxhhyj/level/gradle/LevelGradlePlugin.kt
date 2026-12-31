@@ -149,6 +149,6 @@ class LevelGradlePlugin : KotlinCompilerPluginSupportPlugin {
         const val LEVEL_IMPLEMENTATION_CONFIGURATION = "levelImplementation"
         private const val LEVEL_RULE_PROVIDER_SERVICE =
             "META-INF/services/com.zxhhyj.level.api.LevelRuleProvider"
-        private const val FALLBACK_VERSION = "0.1.0-alpha.1"
+        private const val FALLBACK_VERSION = "0.1.0-alpha.2"
     }
 }

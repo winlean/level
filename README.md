@@ -72,17 +72,19 @@ dependencyResolutionManagement {
 
 适用于 JVM 与 KMP 工程（`id("com.zxhhyj.level")` 会自动接入 `commonMain` 及所有激活的 JVM / JS / Wasm / Native 编译目标）。
 
-规则包是普通 Maven 制品，通过 `levelImplementation` 配置导入（KMP 项目同样适用，不会参与各目标编译解析）。导入不等于启用：只有 `level { rules { ... } }` 中显式启用的规则才会运行，未启用规则所属的规则包不会进入编译器 classpath。
+规则包是普通 Maven 制品，通过 `levelImplementation` 配置导入（KMP 项目同样适用，不会参与各目标编译解析），它决定编译器实际加载哪些规则包；规则类随 level 插件提供，构建脚本可直接 `import`，再用规则类的 `RuleRef` 启用。只有显式启用规则所属的规则包才会进入编译器 classpath。
 
 ```kotlin
+import com.zxhhyj.level.rules.coroutines.NoSwallowCancellationRule
+
 plugins {
     kotlin("multiplatform") // 或 kotlin("jvm")
-    id("com.zxhhyj.level") version "0.1.0-alpha.1"
+    id("com.zxhhyj.level") version "0.1.0-alpha.2"
 }
 
 dependencies {
     // 导入规则包；版本跟随 level
-    levelImplementation("com.zxhhyj:level-rule-no-swallow-cancellation:0.1.0-alpha.1")
+    levelImplementation("com.zxhhyj:level-rule-no-swallow-cancellation:0.1.0-alpha.2")
 }
 
 kotlin {
@@ -92,15 +94,15 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             // 可选：仅当代码中使用 invariant / ensures / forAll 契约原语时需要
-            implementation("com.zxhhyj:level-api:0.1.0-alpha.1")
+            implementation("com.zxhhyj:level-api:0.1.0-alpha.2")
         }
     }
 }
 
 level {
-    // 只列出要启用的规则；规则 ID = 规则包类全名 + 属性名
+    // 只列出要启用的规则；规则引用来自导入的规则类
     rules {
-        enable("com.zxhhyj.level.rules.coroutines.NoSwallowCancellationRule.noSwallowCancellation")
+        enable(NoSwallowCancellationRule.noSwallowCancellation)
     }
 
     // 可选：按包名前缀过滤分析范围
@@ -113,12 +115,13 @@ level {
 
 `requireExplicitApi` 用于替代“库模块必须开启显式 API”的文本约定：在 `afterEvaluate` 阶段校验 `kotlin { explicitApi() }`，避免模式被降级为 warning 或遗漏。
 
-规则启用入口（`enable` / `error` / `warn` / `disable` 均同时支持规则 ID 字符串和 `RuleRef`）：
+规则启用入口（接收规则类暴露的 `RuleRef`）：
 
-- `enable("规则 ID")` / `enable(ruleRef)`：按默认级别启用（字符串形式默认 `ERROR`）；
-- `error(...)` / `warn(...)`：以 ERROR / WARN 级别启用；
-- `disable(...)`：关闭；
-- `rule("规则 ID", severity)` / `rule(ruleRef, severity)`：显式指定级别。
+- `enable(rule)`：按规则自身默认级别启用；
+- `enable(rule, severity)`：以指定级别启用；
+- `error(rule)` / `warn(rule)`：以 ERROR / WARN 级别启用；
+- `disable(rule)`：关闭；
+- `rule(rule, severity)`：显式指定级别。
 
 > 启用未导入规则包的规则会直接报错；已导入但未启用的规则不会运行。
 
@@ -126,17 +129,17 @@ level {
 
 ## 官方规则包
 
-每条官方规则包均为独立制品，需通过 `levelImplementation(...)` 导入，并在 `level { rules { ... } }` 中按规则 ID 手动启用，默认级别均为 `ERROR`：
+每条官方规则包均为独立制品，需通过 `levelImplementation(...)` 导入；规则类随 level 插件提供，可在构建脚本中直接 `import`，然后在 `level { rules { ... } }` 中启用，默认级别均为 `ERROR`：
 
-| 制品坐标（`com.zxhhyj:*`） | 规则 ID | 能力说明 | 源码 |
+| 制品坐标（`com.zxhhyj:*`） | 规则类与引用 | 能力说明 | 源码 |
 | :--- | :--- | :--- | :--- |
-| `level-rule-no-swallow-cancellation` | `com.zxhhyj.level.rules.coroutines.NoSwallowCancellationRule.noSwallowCancellation` | 禁止在 `suspend` 函数/Lambda 中用 `catch` 或 `runCatching` 吞掉 `CancellationException` | [NoSwallowCancellationRule.kt](rules/level-rule-no-swallow-cancellation/src/main/kotlin/com/zxhhyj/level/rules/coroutines/NoSwallowCancellationRule.kt) |
-| `level-rule-no-global-scope` | `com.zxhhyj.level.rules.coroutines.NoGlobalScopeRule.noGlobalScope` | 禁止使用 `GlobalScope.launch` / `GlobalScope.async` | [NoGlobalScopeRule.kt](rules/level-rule-no-global-scope/src/main/kotlin/com/zxhhyj/level/rules/coroutines/NoGlobalScopeRule.kt) |
-| `level-rule-non-cancellable-cleanup` | `com.zxhhyj.level.rules.coroutines.NonCancellableCleanupRule.nonCancellableCleanup` | 限制 `withContext(NonCancellable)` 仅用于 `finally` / `catch` 内的挂起清理 | [NonCancellableCleanupRule.kt](rules/level-rule-non-cancellable-cleanup/src/main/kotlin/com/zxhhyj/level/rules/coroutines/NonCancellableCleanupRule.kt) |
-| `level-rule-no-catch-throwable` | `com.zxhhyj.level.rules.safety.NoCatchThrowableRule.noCatchThrowable` | 禁止吞掉 `Throwable`（允许清理后重抛，避免吞掉 `Error`） | [NoCatchThrowableRule.kt](rules/level-rule-no-catch-throwable/src/main/kotlin/com/zxhhyj/level/rules/safety/NoCatchThrowableRule.kt) |
-| `level-rule-no-div-by-zero` | `com.zxhhyj.level.rules.safety.NoDivByZeroRule.noDivByZero` | 整型除零 / 模零检查（仅在存在具体反例时报错） | [NoDivByZeroRule.kt](rules/level-rule-no-div-by-zero/src/main/kotlin/com/zxhhyj/level/rules/safety/NoDivByZeroRule.kt) |
-| `level-rule-require-and-check` | `com.zxhhyj.level.rules.safety.RequireAndCheckRule.requireAndCheck` | 静态校验 `check(...)` 及被调函数头部的 `require(...)` 前置条件 | [RequireAndCheckRule.kt](rules/level-rule-require-and-check/src/main/kotlin/com/zxhhyj/level/rules/safety/RequireAndCheckRule.kt) |
-| `level-rule-contracts` | `com.zxhhyj.level.rules.contracts.ContractsRule.loopAndPostcondition` | 校验 `invariant { ... }` 循环不变量归纳与 `ensures { ... }` 后置条件 | [ContractsRule.kt](rules/level-rule-contracts/src/main/kotlin/com/zxhhyj/level/rules/contracts/ContractsRule.kt) |
+| `level-rule-no-swallow-cancellation` | `NoSwallowCancellationRule.noSwallowCancellation` | 禁止在 `suspend` 函数/Lambda 中用 `catch` 或 `runCatching` 吞掉 `CancellationException` | [NoSwallowCancellationRule.kt](rules/level-rule-no-swallow-cancellation/src/main/kotlin/com/zxhhyj/level/rules/coroutines/NoSwallowCancellationRule.kt) |
+| `level-rule-no-global-scope` | `NoGlobalScopeRule.noGlobalScope` | 禁止使用 `GlobalScope.launch` / `GlobalScope.async` | [NoGlobalScopeRule.kt](rules/level-rule-no-global-scope/src/main/kotlin/com/zxhhyj/level/rules/coroutines/NoGlobalScopeRule.kt) |
+| `level-rule-non-cancellable-cleanup` | `NonCancellableCleanupRule.nonCancellableCleanup` | 限制 `withContext(NonCancellable)` 仅用于 `finally` / `catch` 内的挂起清理 | [NonCancellableCleanupRule.kt](rules/level-rule-non-cancellable-cleanup/src/main/kotlin/com/zxhhyj/level/rules/coroutines/NonCancellableCleanupRule.kt) |
+| `level-rule-no-catch-throwable` | `NoCatchThrowableRule.noCatchThrowable` | 禁止吞掉 `Throwable`（允许清理后重抛，避免吞掉 `Error`） | [NoCatchThrowableRule.kt](rules/level-rule-no-catch-throwable/src/main/kotlin/com/zxhhyj/level/rules/safety/NoCatchThrowableRule.kt) |
+| `level-rule-no-div-by-zero` | `NoDivByZeroRule.noDivByZero` | 整型除零 / 模零检查（仅在存在具体反例时报错） | [NoDivByZeroRule.kt](rules/level-rule-no-div-by-zero/src/main/kotlin/com/zxhhyj/level/rules/safety/NoDivByZeroRule.kt) |
+| `level-rule-require-and-check` | `RequireAndCheckRule.requireAndCheck` | 静态校验 `check(...)` 及被调函数头部的 `require(...)` 前置条件 | [RequireAndCheckRule.kt](rules/level-rule-require-and-check/src/main/kotlin/com/zxhhyj/level/rules/safety/RequireAndCheckRule.kt) |
+| `level-rule-contracts` | `ContractsRule.loopAndPostcondition` | 校验 `invariant { ... }` 循环不变量归纳与 `ensures { ... }` 后置条件 | [ContractsRule.kt](rules/level-rule-contracts/src/main/kotlin/com/zxhhyj/level/rules/contracts/ContractsRule.kt) |
 
 ## 自定义规则
 
@@ -145,7 +148,7 @@ level {
 `level` 自身不带任何规则，自定义规则通过 **Kotlin K2 编译器插件 + `ServiceLoader` SPI** 在编译期自动生效：
 
 1. 业务模块在 `dependencies { levelImplementation(...) }` 中导入规则包制品；导入只是把规则包提供给 level，不会启用任何规则。
-2. 在 `level { rules { ... } }` 中按规则 ID 显式启用后，level 才会把该规则所属规则包的 JAR 加入 Kotlin 编译器的插件类路径；未启用规则所属的规则包不加载。
+2. 在 `level { rules { ... } }` 中用规则类的 `RuleRef` 显式启用后，level 才会把该规则所属规则包的 JAR 加入 Kotlin 编译器的插件类路径；未启用规则所属的规则包不加载。
 3. 编译开始时，`level-core` 通过 `ServiceLoader` 扫描已加载规则包中的 `com.zxhhyj.level.api.LevelRuleProvider` 实现，并且只运行显式启用的规则（未启用的规则即使已加载也保持关闭）。
 4. 编译器遍历模块内每个函数的 **K2 IR**，分别交给三类引擎执行，违规直接输出编译器报错或警告：
    - **`flowRule`（控制流 / 路径分析）**：按函数特征过滤（`where`），监听方法调用（`onCall` / `onCallAllOverloads`）与异常捕获（`onTryCatch`），可借助 `pathFlag` 追踪分支状态或检查所有退出路径（`forAllExitPaths`）。
@@ -163,7 +166,7 @@ plugins {
 }
 
 dependencies {
-    implementation("com.zxhhyj:level-api:0.1.0-alpha.1")
+    implementation("com.zxhhyj:level-api:0.1.0-alpha.2")
 }
 ```
 
@@ -205,9 +208,13 @@ com.example.rules.NoSystemExitRuleProvider
 
 **4. 在业务模块中导入并启用**
 
+规则类需要同时出现在构建脚本 classpath（用于 `import` 与取得 `RuleRef`，例如通过 `buildSrc` 或规则包自己的 Gradle 插件提供）和 `levelImplementation`（交给编译器加载）：
+
 ```kotlin
+import com.example.rules.NoSystemExitRule
+
 plugins {
-    id("com.zxhhyj.level") version "0.1.0-alpha.1"
+    id("com.zxhhyj.level") version "0.1.0-alpha.2"
 }
 
 dependencies {
@@ -216,11 +223,12 @@ dependencies {
 
 level {
     rules {
-        // 规则 ID = com.example.rules.NoSystemExitRule.noSystemExit
-        enable("com.example.rules.NoSystemExitRule.noSystemExit")
+        enable(NoSystemExitRule.noSystemExit)
     }
 }
 ```
+
+> 官方规则类已随 level 插件提供，因此官方规则只需要 `levelImplementation` 导入规则包、`import` 规则类并启用；自定义规则没有这一步，需要自行让规则类对构建脚本可见。
 
 ### 进阶：理解 `symbolicRule`（以 `NoDivByZeroRule` 为例）
 

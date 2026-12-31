@@ -40,22 +40,6 @@ class LevelExtensionTest {
         ext.rules.disable(rule)
         assertEquals(Severity.OFF, ext.rules.severities.get()[rule.id])
 
-        val ruleId = "com.example.rules.MyRules.noSystemExit"
-        ext.rules.rule(ruleId, Severity.ERROR)
-        assertEquals(Severity.ERROR, ext.rules.severities.get()[ruleId])
-        assertEquals("com.example.rules.MyRules", ext.rules.packClassNames.get()[ruleId])
-
-        ext.rules.warn(ruleId)
-        assertEquals(Severity.WARN, ext.rules.severities.get()[ruleId])
-
-        ext.rules.disable(ruleId)
-        assertEquals(Severity.OFF, ext.rules.severities.get()[ruleId])
-
-        ext.rules.enable(ruleId)
-        assertEquals(Severity.ERROR, ext.rules.severities.get()[ruleId])
-
-        ext.rules.enable(ruleId, Severity.WARN)
-        assertEquals(Severity.WARN, ext.rules.severities.get()[ruleId])
 
         ext.include("com.example.core", "com.example.shared")
         ext.exclude("com.example.generated")

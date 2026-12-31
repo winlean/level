@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to publish (e.g. 0.1.0-SNAPSHOT or 0.1.0-alpha.1)'
+        description: 'Version to publish (e.g. 0.1.0-SNAPSHOT or 0.1.0-alpha.2)'
         required: true
-        default: '0.1.0-alpha.1'
+        default: '0.1.0-alpha.2'
         type: string
       clean_snapshot:
         description: 'Remove previous timestamped files for the same SNAPSHOT version before publishing'
@@ -37,7 +37,7 @@ jobs:
     runs-on: macos-latest
     env:
       MAVEN_BRANCH: maven-repo
-      PUBLISH_VERSION: ${{ inputs.version || '0.1.0-alpha.1' }}
+      PUBLISH_VERSION: ${{ inputs.version || '0.1.0-alpha.2' }}
 
     steps:
       - name: Checkout source

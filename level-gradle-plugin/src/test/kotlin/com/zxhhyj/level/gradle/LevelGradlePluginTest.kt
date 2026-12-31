@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class LevelGradlePluginTest {
 
     @Test
-    fun `Gradle plugin applies level kernel, imports a rule pack plugin and fails on violation`() {
+    fun `Gradle plugin applies level kernel, imports a rule pack and fails on violation`() {
         val projectDir = Files.createTempDirectory("level-gradle-test").toFile()
         try {
             val testRepoDir = File(System.getProperty("level.test.repo")).canonicalFile
@@ -51,18 +51,20 @@ class LevelGradlePluginTest {
 
             File(projectDir, "build.gradle.kts").writeText(
                 """
+                import com.zxhhyj.level.rules.safety.NoDivByZeroRule
+
                 plugins {
                     kotlin("jvm") version "2.4.21"
                     id("com.zxhhyj.level") version "$levelVersion"
                 }
 
                 dependencies {
-                    levelImplementation("com.zxhhyj:level-rules-sample:$levelVersion")
+                    levelImplementation("com.zxhhyj:level-rule-no-div-by-zero:$levelVersion")
                 }
 
                 level {
                     rules {
-                        enable("com.zxhhyj.level.samples.SafetyRules.noDivByZero")
+                        enable(NoDivByZeroRule.noDivByZero)
                     }
                 }
                 """.trimIndent()
@@ -98,7 +100,7 @@ class LevelGradlePluginTest {
                 .withProjectDir(projectDir)
                 .withArguments("compileKotlin")
                 .buildAndFail()
-            assertTrue(failResult.output.contains("[DivByZero]") && failResult.output.contains("b = 0"), failResult.output)
+            assertTrue(failResult.output.contains("[DivByZero]") && failResult.output.contains("may be zero"), failResult.output)
         } finally {
             projectDir.deleteRecursively()
         }
@@ -156,6 +158,10 @@ class LevelGradlePluginTest {
 
             File(projectDir, "build.gradle.kts").writeText(
                 """
+                import com.zxhhyj.level.rules.contracts.ContractsRule
+                import com.zxhhyj.level.rules.coroutines.NoSwallowCancellationRule
+                import com.zxhhyj.level.rules.safety.NoDivByZeroRule
+                import com.zxhhyj.level.rules.safety.RequireAndCheckRule
                 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
                 plugins {
@@ -192,15 +198,18 @@ class LevelGradlePluginTest {
                 }
 
                 dependencies {
-                    levelImplementation("com.zxhhyj:level-rules-sample:$levelVersion")
+                    levelImplementation("com.zxhhyj:level-rule-no-swallow-cancellation:$levelVersion")
+                    levelImplementation("com.zxhhyj:level-rule-no-div-by-zero:$levelVersion")
+                    levelImplementation("com.zxhhyj:level-rule-require-and-check:$levelVersion")
+                    levelImplementation("com.zxhhyj:level-rule-contracts:$levelVersion")
                 }
 
                 level {
                     rules {
-                        enable("com.zxhhyj.level.samples.CoroutineRules.noSwallowCancellation")
-                        enable("com.zxhhyj.level.samples.SafetyRules.noDivByZero")
-                        enable("com.zxhhyj.level.samples.SafetyRules.requireAndCheck")
-                        enable("com.zxhhyj.level.samples.FormalContractRules.loopAndPostcondition")
+                        enable(NoSwallowCancellationRule.noSwallowCancellation)
+                        enable(NoDivByZeroRule.noDivByZero)
+                        enable(RequireAndCheckRule.requireAndCheck)
+                        enable(ContractsRule.loopAndPostcondition)
                     }
                 }
                 """.trimIndent()
@@ -308,7 +317,7 @@ class LevelGradlePluginTest {
                     "Expected noSwallowCancellation failure on $targetTask:\n${failResult.output}"
                 )
                 assertTrue(
-                    failResult.output.contains("[DivByZero]") && failResult.output.contains("b = 0"),
+                    failResult.output.contains("[DivByZero]") && failResult.output.contains("may be zero"),
                     "Expected DivByZero failure on $targetTask:\n${failResult.output}"
                 )
             }
@@ -346,7 +355,7 @@ class LevelGradlePluginTest {
                 }
 
                 dependencies {
-                    levelImplementation("com.zxhhyj:level-rules-sample:$levelVersion")
+                    levelImplementation("com.zxhhyj:level-rule-no-div-by-zero:$levelVersion")
                 }
                 """.trimIndent()
             )
@@ -391,7 +400,7 @@ class LevelGradlePluginTest {
             )
             File(projectDir, "build.gradle.kts").writeText(
                 """
-                import com.zxhhyj.level.api.Severity
+                import com.zxhhyj.level.rules.safety.NoDivByZeroRule
 
                 plugins {
                     kotlin("jvm") version "2.4.21"
@@ -400,7 +409,7 @@ class LevelGradlePluginTest {
 
                 level {
                     rules {
-                        rule("com.zxhhyj.level.samples.SafetyRules.noDivByZero", Severity.ERROR)
+                        enable(NoDivByZeroRule.noDivByZero)
                     }
                 }
                 """.trimIndent()
@@ -446,6 +455,7 @@ class LevelGradlePluginTest {
             )
             File(projectDir, "build.gradle.kts").writeText(
                 """
+                import com.zxhhyj.level.api.RuleRef
                 import com.zxhhyj.level.api.Severity
 
                 plugins {
@@ -454,12 +464,17 @@ class LevelGradlePluginTest {
                 }
 
                 dependencies {
-                    levelImplementation("com.zxhhyj:level-rules-sample:$levelVersion")
+                    levelImplementation("com.zxhhyj:level-rule-no-div-by-zero:$levelVersion")
                 }
+
+                val unknownRule = RuleRef(
+                    id = "com.zxhhyj.level.rules.safety.NoDivByZeroRule.noSuchRule",
+                    packClassName = "com.zxhhyj.level.rules.safety.NoDivByZeroRule",
+                )
 
                 level {
                     rules {
-                        rule("com.zxhhyj.level.samples.SafetyRules.noSuchRule", Severity.ERROR)
+                        rule(unknownRule, Severity.ERROR)
                     }
                 }
                 """.trimIndent()
